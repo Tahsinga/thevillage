@@ -50,6 +50,16 @@
     .money { font-weight:700; font-variant-numeric:tabular-nums; text-align:right; white-space:nowrap; }
     small { color:var(--muted); font-size:13px; }
     .branch small:last-child { text-align:right; }
+    .users h3 { display:flex; justify-content:space-between; gap:12px; margin:0; padding:9px 12px; background:#f1f7f4; border-radius:8px; font:700 14px/1.35 Arial,sans-serif; }
+    .users h3 span:first-child { overflow-wrap:anywhere; }
+    .users ul { margin:0 0 14px; padding:0; list-style:none; }
+    .users ul:last-child { margin-bottom:0; }
+    .users li { display:grid; grid-template-columns:minmax(0, 1fr) auto; gap:2px 12px; padding:11px 12px; border-top:1px solid var(--line); }
+    .users li:first-child { border-top:0; }
+    .users strong { font-weight:600; overflow-wrap:anywhere; }
+    .users small:nth-of-type(n+2) { grid-column:1/-1; }
+    .users p { margin:0 0 14px; padding:10px 12px 0; color:var(--muted); font-size:14px; }
+    .users p:last-child { margin-bottom:0; }
     .search { width:100%; height:46px; margin-bottom:6px; padding:0 14px; color:var(--ink); background:#fbfcfa; border:1px solid #cbd7d2; border-radius:8px; font:16px Arial,sans-serif; }
     .products { margin:0; padding:0; list-style:none; }
     .products li { display:grid; grid-template-columns:minmax(0, 1fr) auto; gap:2px 14px; padding:11px 2px; border-top:1px solid var(--line); }
@@ -106,6 +116,10 @@
           <div id="branches"></div>
         </section>
         <section class="card">
+          <h2 id="users-title">Sales per user</h2>
+          <div class="users" id="users"></div>
+        </section>
+        <section class="card">
           <h2 id="products-title">Products sold</h2>
           <p class="warn" id="no-price" hidden></p>
           <input class="search" id="product-search" type="search" placeholder="Find a product" aria-label="Find a product" autocomplete="off">
@@ -114,7 +128,7 @@
         </section>
       </div>
     </div>
-    <p class="note">Sales are units sold multiplied by the selling price. Till discounts are not taken off, so the total can differ a little from the printed end-of-day report.</p>
+    <p class="note" id="sales-note"></p>
   </main>
 </div>
 <script>
@@ -162,9 +176,28 @@
     const shown = showAll ? matches : matches.slice(0, PAGE);
     $('products').innerHTML = shown.length
       ? shown.map(item => `<li><span class="name">${escape(item.product_name)}</span><span class="money">${money(item.amount)}</span><small>${count(item.quantity)} sold</small></li>`).join('')
-      : `<li><span class="empty">${data.products.length ? 'No products match your search.' : 'No sales received for this day.'}</span></li>`;
+      : `<li><span class="empty">${data.products.length ? 'No products match your search.' : 'No products received for this day.'}</span></li>`;
     $('show-all').hidden = matches.length <= shown.length;
     $('show-all').textContent = `Show all ${matches.length.toLocaleString()} products`;
+  }
+
+  // Money without units: the till totals arrived for a day whose products did not.
+  const unitsKnown = item => Number(item.quantity) > 0 || !Number(item.amount);
+
+  function renderUsers() {
+    $('users-title').textContent = branch ? `Sales per user at ${branch}` : 'Sales per user';
+    const shown = data.branches.filter(item => (!branch || item.branch.toLowerCase() === branch.toLowerCase()) && (item.from_till || Number(item.quantity)));
+    const paid = item => item.currency !== 'USD' ? `${money(item.paid).replace('$', '')} ${item.currency} (${money(item.amount)})`
+      : item.paid === item.amount ? money(item.paid) : `${money(item.paid)} (base ${money(item.amount)})`;
+    $('users').innerHTML = shown.length ? shown.map(place => {
+      const users = data.users.filter(item => item.branch === place.branch);
+      const heading = `<h3><span>${escape(place.branch)}</span><span class="money">${money(place.amount)}</span></h3>`;
+      if (!users.length) return `${heading}<p>This branch has not sent its sales per user. It needs TheVillage POS version 1.1 or newer.</p>`;
+      return `${heading}<ul>${users.map(item => `<li><strong>${escape(item.user)}</strong><span class="money">${money(item.amount)}</span><small>${count(item.receipts)} receipt${item.receipts === 1 ? '' : 's'}</small>${item.payments.length ? `<small>${item.payments.map(payment => `${escape(payment.method)}: ${escape(paid(payment))}`).join(' &middot; ')}</small>` : ''}${Number(item.returns_amount) ? `<small>Returns already taken off: ${money(item.returns_amount)}</small>` : ''}</li>`).join('')}</ul>`;
+    }).join('') : '<p class="empty" style="padding:0">No sales received for this day.</p>';
+    $('sales-note').textContent = !shown.length || shown.every(item => item.from_till)
+      ? 'Totals per branch and user are the till totals in USD, with discounts and returns taken off, as on the printed end-of-day report. Product amounts are units sold multiplied by the selling price, so they can add up to a little more.'
+      : 'Where a branch has not sent its sales per user, its total is units sold multiplied by the selling price, without till discounts.';
   }
 
   function render() {
@@ -178,8 +211,8 @@
     $('hero-note').innerHTML = !before ? `No sales received for ${beforeName}`
       : Math.abs(difference) < .005 ? `Same as ${beforeName}`
       : `<strong>${money(Math.abs(difference))} ${difference > 0 ? 'more' : 'less'}</strong> than ${isToday ? 'all of yesterday' : beforeName}`;
-    $('units').textContent = count(data.quantity);
-    $('product-count').textContent = count(data.product_count);
+    $('units').textContent = unitsKnown(data) ? count(data.quantity) : '–';
+    $('product-count').textContent = unitsKnown(data) ? count(data.product_count) : '–';
 
     $('week-title').textContent = isToday ? 'Last 7 days' : `7 days to ${format(data.date, {day:'numeric', month:'short'})}`;
     const highest = Math.max(1, ...data.week.map(item => Number(item.amount)));
@@ -189,7 +222,7 @@
     }).join('');
 
     const all = data.branches.reduce((sum, item) => ({amount:sum.amount + Number(item.amount), quantity:sum.quantity + Number(item.quantity)}), {amount:0, quantity:0});
-    const row = (name, title, item, detail) => `<button type="button" class="branch" data-branch="${escape(name)}" aria-pressed="${name.toLowerCase() === branch.toLowerCase()}"><strong>${escape(title)}</strong><span class="money">${money(item.amount)}</span><small>${detail}</small><small>${count(item.quantity)} units</small></button>`;
+    const row = (name, title, item, detail) => `<button type="button" class="branch" data-branch="${escape(name)}" aria-pressed="${name.toLowerCase() === branch.toLowerCase()}"><strong>${escape(title)}</strong><span class="money">${money(item.amount)}</span><small>${detail}</small><small>${unitsKnown(item) ? `${count(item.quantity)} units` : ''}</small></button>`;
     $('branches').innerHTML = data.branches.length
       ? row('', 'All branches', all, 'Total') + data.branches.map(item => row(item.branch, item.branch, item, item.updated_at ? `Updated ${timeOf(item.updated_at)}` : 'No sales received')).join('')
       : '<p class="empty" style="padding:0 12px 14px">No branch has connected yet. Sales appear here once a branch PC starts syncing.</p>';
@@ -198,6 +231,7 @@
     $('products-title').textContent = branch ? `Products sold at ${branch}` : 'Products sold';
     $('no-price').hidden = !data.no_price_count;
     $('no-price').textContent = `${data.no_price_count} product${one ? ' has' : 's have'} no selling price, so ${one ? 'its' : 'their'} sales count as ${money(0)}.`;
+    renderUsers();
     renderProducts();
   }
 
@@ -207,7 +241,7 @@
     data = null;
     $('hero-label').textContent = 'Sales not loaded';
     ['hero-value', 'units', 'product-count'].forEach(id => { $(id).textContent = '–'; });
-    ['hero-note', 'week', 'branches', 'products'].forEach(id => { $(id).innerHTML = ''; });
+    ['hero-note', 'week', 'branches', 'users', 'products'].forEach(id => { $(id).innerHTML = ''; });
     $('no-price').hidden = true;
     $('show-all').hidden = true;
   }

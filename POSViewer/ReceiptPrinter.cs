@@ -769,6 +769,58 @@ public static class ReceiptPrinter
         return lines;
     }
 
+    public sealed record CashierPayment(string method, string currency, decimal paid, decimal amount);
+
+    public sealed record CashierSales(
+        string cashier, int receipts, decimal amount, decimal returns_amount, List<CashierPayment> payments);
+
+    /// <summary>
+    /// The printed report's figures per cashier, for the website. amount is in USD with returns
+    /// already taken off; paid is in the payment method's own currency.
+    /// </summary>
+    public static List<CashierSales> SummariseCashiers(DataTable table)
+    {
+        var rows = table.Rows.Cast<DataRow>().Select(row => new
+        {
+            Invoice = row["InvoiceNumber"]?.ToString() ?? string.Empty,
+            Cashier = (row["Cashier"]?.ToString() ?? "Unknown").Trim(),
+            Method = row["PaymentMethod"]?.ToString() ?? "Unknown",
+            Currency = DisplayCurrency(row["Currency"]?.ToString()),
+            Rate = Convert.ToDecimal(row["Rate"], CultureInfo.InvariantCulture),
+            IsReturn = Convert.ToInt32(row["IsReturn"], CultureInfo.InvariantCulture) == 1,
+            LineCount = Convert.ToInt32(row["LineCount"], CultureInfo.InvariantCulture),
+            Usd = Convert.ToDecimal(row["Total"], CultureInfo.InvariantCulture),
+        }).ToList();
+
+        // As on the printed report, an invoice whose every line was cancelled is not a receipt.
+        var receipts = rows
+            .Where(row => !string.IsNullOrWhiteSpace(row.Invoice))
+            .GroupBy(row => row.Invoice, StringComparer.Ordinal)
+            .Where(invoice => invoice.Sum(row => row.IsReturn ? -row.LineCount : row.LineCount) > 0)
+            .Select(invoice => invoice.Key)
+            .ToHashSet(StringComparer.Ordinal);
+
+        return rows
+            .GroupBy(row => row.Cashier, StringComparer.OrdinalIgnoreCase)
+            .OrderBy(cashier => cashier.Key, StringComparer.OrdinalIgnoreCase)
+            .Select(cashier => new CashierSales(
+                cashier.Key,
+                cashier.Select(row => row.Invoice).Where(receipts.Contains).Distinct(StringComparer.Ordinal).Count(),
+                decimal.Round(cashier.Sum(row => row.Usd), 6),
+                decimal.Round(-cashier.Where(row => row.IsReturn).Sum(row => row.Usd), 6),
+                cashier
+                    .GroupBy(row => (row.Method, row.Currency))
+                    .OrderBy(method => method.Key.Method, StringComparer.Ordinal)
+                    .ThenBy(method => method.Key.Currency, StringComparer.Ordinal)
+                    .Select(method => new CashierPayment(
+                        method.Key.Method,
+                        method.Key.Currency,
+                        decimal.Round(method.Sum(row => row.Usd * row.Rate), 6),
+                        decimal.Round(method.Sum(row => row.Usd), 6)))
+                    .ToList()))
+            .ToList();
+    }
+
     private static string Money(decimal amount) =>
         Math.Round(amount, 2, MidpointRounding.AwayFromZero).ToString("#,##0.00", CultureInfo.InvariantCulture);
 

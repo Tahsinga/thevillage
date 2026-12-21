@@ -1,6 +1,6 @@
 from django.urls import path
 from .views import (
-    daily_sales_api, branch_settings_api, branch_shared_products_api,
+    daily_sales_api, publish_cashier_sales, branch_settings_api, branch_shared_products_api,
     branch_status, branch_sync, cancel_sale, health_check, main_sync,
     index, favicon, confirm_deletion, cancellation_history_api, request_sales_report, complete_sales_report, request_invoice_reprint, complete_invoice_reprint,
     adjust_main_stock, stocktake_branch_products, stocktake_branch_product, stocktake_branch_batch, stocktake_branch_reports, repair_stocktake_branch_batch, stocktake_branch_batch_corrections, submit_branch_stock_updates, create_stock_transfer, complete_stock_transfer, pending_stock_transfers, request_branch_price_update, update_product_tax_rate, update_product_cost_price, copy_branch_cost_prices, cost_price_progress, cancel_cost_price_updates, cancel_queue_item, rename_product, product_rename_status, rename_tracking_branches, force_product_rename, complete_branch_price_update, create_branch_product, next_product_id, complete_branch_product_creation, delete_branch_product, complete_branch_product_deletion, product_catalog, deleted_products, restore_deleted_product, branch_restore_branches, branch_restore_script, branch_restore_main_fallback, delete_product_at_remaining_branches, product_catalog_sync_disabled,
@@ -19,6 +19,7 @@ urlpatterns = [
     path('confirm-deletion/', confirm_deletion, name='confirm_deletion'),
     path('cancellation-history/', cancellation_history_api, name='cancellation_history_api'),
     path('sales/daily/', daily_sales_api, name='daily_sales_api'),
+    path('sales/cashiers/', publish_cashier_sales, name='publish_cashier_sales'),
     path('sales-report/', request_sales_report, name='request_sales_report'),
     path('sales-report/schedules/', sales_report_schedules, name='sales_report_schedules'),
     path('sales-report/complete/', complete_sales_report, name='complete_sales_report'),

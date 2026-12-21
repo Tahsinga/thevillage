@@ -28,10 +28,10 @@ START_API.bat
 ## Windows app installer
 
 ```
-powershell -File POSViewer\publish-installer.ps1 -Version 1.0
+powershell -File POSViewer\publish-installer.ps1 -Version 1.1
 ```
 
-The installer is written to `installer-output\TheVillagePOS-Setup-1.0.exe`.
+The installer is written to `installer-output\TheVillagePOS-Setup-1.1.exe`.
 Set the API address in the app's connection screen
 (default `https://thevillage.77-216-200-15.sslip.io`).
 

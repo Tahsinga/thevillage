@@ -172,6 +172,29 @@ class DailyProductSale(models.Model):
 		]
 
 
+class CashierDailySale(models.Model):
+	"""What one user sold at one branch on one day, as on the branch's end-of-day report.
+
+	amount is in USD after discounts and returns. The branch sends the whole day each time,
+	so its rows for that day are replaced, not added to.
+	"""
+	branch = models.CharField(max_length=255)
+	sale_date = models.DateField()
+	cashier = models.CharField(max_length=150)
+	receipts = models.PositiveIntegerField(default=0)
+	amount = models.DecimalField(max_digits=24, decimal_places=6, default=0)
+	returns_amount = models.DecimalField(max_digits=24, decimal_places=6, default=0)
+	# [{method, currency, paid (in that currency), amount (USD)}]
+	payments = models.JSONField(default=list, blank=True)
+	updated_at = models.DateTimeField()
+
+	class Meta:
+		ordering = ['-sale_date', 'branch', 'cashier']
+		constraints = [
+			models.UniqueConstraint(fields=['sale_date', 'branch', 'cashier'], name='uniq_cashier_daily_sale'),
+		]
+
+
 class ProductCatalog(models.Model):
 	branch = models.CharField(max_length=255, default='')
 	product_id = models.IntegerField()

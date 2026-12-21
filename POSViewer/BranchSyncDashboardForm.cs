@@ -26,6 +26,12 @@ public sealed class BranchSyncDashboardForm : Form
     private readonly Dictionary<int, (decimal Balance, decimal Sold, decimal Received, string Date, string Name, decimal Cost, decimal MovementBalance)> _publishedStockStates = new();
     private DateTimeOffset? _sharedProductCatalogSince;
     private string? _publishedStockSnapshotBranch;
+    private const int CashierSalesStartupDays = 31;
+    private const int CashierSalesHourlyDays = 7;
+    // What the website already has per day, so only days that changed are sent.
+    private readonly Dictionary<DateTime, string> _publishedCashierSales = new();
+    private string? _publishedCashierSalesBranch;
+    private DateTime? _cashierSalesHistoryCheckedAt;
 
     public BranchSyncDashboardForm(ConnectionSettings settings, ConnectionForm connectionForm)
     {
@@ -363,6 +369,7 @@ public sealed class BranchSyncDashboardForm : Form
             }
 
             await PublishBranchStockSnapshotAsync(client, branchName);
+            await PublishCashierSalesAsync(client, branchName);
         }
         catch (Exception ex)
         {
@@ -2443,22 +2450,15 @@ public sealed class BranchSyncDashboardForm : Form
             : $"[{DateTime.Now:HH:mm:ss}] ✗ INVOICE REPRINT FAILED: {reprint.invoice} | {error}");
     }
 
-    private async Task ProcessSalesReportAsync(SalesReportRequest report, HttpClient client, string branchName)
+    /// <summary>
+    /// One day's sales per invoice, cashier and payment method. The printed end-of-day report and the
+    /// cashier totals on the website both come from here, so they agree.
+    /// </summary>
+    private DataTable LoadCashierSales(string branchName, DateTime saleDate)
     {
-        var success = false;
-        var rowCount = 0;
-        var error = string.Empty;
-
-        try
-        {
-            if (!DateTime.TryParseExact(report.report_date, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var reportDate))
-            {
-                throw new InvalidOperationException($"Invalid report date: {report.report_date}");
-            }
-
-            using var connection = new SqlConnection(_settings.BuildConnectionString());
-            await connection.OpenAsync();
-                        const string query = @"
+        using var connection = new SqlConnection(_settings.BuildConnectionString());
+        connection.Open();
+        const string query = @"
                             WITH SaleLines AS (
                                 SELECT
                                     m.TranDate,
@@ -2527,12 +2527,110 @@ public sealed class BranchSyncDashboardForm : Form
                                     GROUP BY InvoiceNumber, Cashier, PaymentMethod, Currency, Rate, IsReturn
                                     ORDER BY Cashier, InvoiceNumber, PaymentMethod, Currency, Rate, IsReturn;";
 
-            using var command = new SqlCommand(query, connection);
-            command.Parameters.Add("@reportDate", SqlDbType.Int).Value = int.Parse(reportDate.ToString("yyyyMMdd"));
-            command.Parameters.AddWithValue("@branch", branchName);
-            using var adapter = new SqlDataAdapter(command);
-            var table = new DataTable();
-            adapter.Fill(table);
+        using var command = new SqlCommand(query, connection) { CommandTimeout = BranchSqlCommandTimeoutSeconds };
+        command.Parameters.Add("@reportDate", SqlDbType.Int).Value = int.Parse(saleDate.ToString("yyyyMMdd", CultureInfo.InvariantCulture), CultureInfo.InvariantCulture);
+        command.Parameters.AddWithValue("@branch", branchName);
+        using var adapter = new SqlDataAdapter(command);
+        var table = new DataTable();
+        adapter.Fill(table);
+        return table;
+    }
+
+    /// <summary>
+    /// Sends today's sales per cashier when they changed. Earlier days are checked too, at start-up and
+    /// then hourly: a credit note comes off the day of the original sale, and this PC may have been off.
+    /// </summary>
+    private async Task PublishCashierSalesAsync(HttpClient client, string branchName)
+    {
+        try
+        {
+            var today = DateTime.Today;
+            if (!string.Equals(_publishedCashierSalesBranch, branchName, StringComparison.OrdinalIgnoreCase))
+            {
+                _publishedCashierSales.Clear();
+                _publishedCashierSalesBranch = branchName;
+                _cashierSalesHistoryCheckedAt = null;
+            }
+
+            var daysBack = 0;
+            if (_cashierSalesHistoryCheckedAt is null)
+            {
+                daysBack = CashierSalesStartupDays;
+            }
+            else if (_cashierSalesHistoryCheckedAt.Value.Date != today || DateTime.Now - _cashierSalesHistoryCheckedAt.Value >= TimeSpan.FromHours(1))
+            {
+                daysBack = CashierSalesHourlyDays;
+            }
+
+            var sentDays = 0;
+            for (var back = 0; back <= daysBack; back++)
+            {
+                var saleDate = today.AddDays(-back);
+                var cashiers = await Task.Run(() => ReceiptPrinter.SummariseCashiers(LoadCashierSales(branchName, saleDate)));
+                var previouslySent = _publishedCashierSales.GetValueOrDefault(saleDate);
+                if (cashiers.Count == 0 && previouslySent is null)
+                {
+                    // Nothing sold: never clear what the website has because this database is empty.
+                    continue;
+                }
+
+                var payload = JsonSerializer.Serialize(new
+                {
+                    branch = branchName,
+                    sale_date = saleDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                    cashiers,
+                });
+                if (payload == previouslySent)
+                {
+                    continue;
+                }
+
+                using var content = new StringContent(payload, Encoding.UTF8, "application/json");
+                using var response = await client.PostAsync($"{_settings.GetApiBaseUrl()}/api/sales/cashiers/", content);
+                if (!response.IsSuccessStatusCode)
+                {
+                    AddSyncLog($"[{DateTime.Now:HH:mm:ss}] WARNING: Sales per user were not sent: {(int)response.StatusCode} {await response.Content.ReadAsStringAsync()}");
+                    return;
+                }
+
+                _publishedCashierSales[saleDate] = payload;
+                sentDays++;
+            }
+
+            if (daysBack > 0)
+            {
+                _cashierSalesHistoryCheckedAt = DateTime.Now;
+                foreach (var oldDate in _publishedCashierSales.Keys.Where(date => date < today.AddDays(-CashierSalesStartupDays)).ToList())
+                {
+                    _publishedCashierSales.Remove(oldDate);
+                }
+            }
+
+            if (sentDays > 0)
+            {
+                AddSyncLog($"[{DateTime.Now:HH:mm:ss}] [SALES] Sent sales per user for {sentDays} day(s) for {branchName}.");
+            }
+        }
+        catch (Exception ex)
+        {
+            AddSyncLog($"[{DateTime.Now:HH:mm:ss}] WARNING: Sales per user were not sent: {ex.Message}");
+        }
+    }
+
+    private async Task ProcessSalesReportAsync(SalesReportRequest report, HttpClient client, string branchName)
+    {
+        var success = false;
+        var rowCount = 0;
+        var error = string.Empty;
+
+        try
+        {
+            if (!DateTime.TryParseExact(report.report_date, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var reportDate))
+            {
+                throw new InvalidOperationException($"Invalid report date: {report.report_date}");
+            }
+
+            var table = await Task.Run(() => LoadCashierSales(branchName, reportDate));
             rowCount = table.Rows.Count;
 
             success = ReceiptPrinter.TryPrintMovementReport(

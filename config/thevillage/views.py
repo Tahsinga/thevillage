@@ -25,7 +25,7 @@ from django.utils.dateparse import parse_date, parse_datetime, parse_time
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.gzip import gzip_page
 
-from .models import BranchHeartbeat, BranchProductRemoval, BranchVisibility, DailyProductSale, DeletedProductSighting, DeletionRecord, InvoiceReprintRequest, MainStockBalance, ProductCatalog, ProductDeletionRequest, ProductIdCounter, ProductRename, ProductRenameBranch, RenameIgnoredBranch, SalesReportRequest, SalesReportSchedule, StockMovement, StockTransfer
+from .models import BranchHeartbeat, BranchProductRemoval, BranchVisibility, CashierDailySale, DailyProductSale, DeletedProductSighting, DeletionRecord, InvoiceReprintRequest, MainStockBalance, ProductCatalog, ProductDeletionRequest, ProductIdCounter, ProductRename, ProductRenameBranch, RenameIgnoredBranch, SalesReportRequest, SalesReportSchedule, StockMovement, StockTransfer
 from .state_store import sync_users_to_state
 from .branch_restore import MAIN_FALLBACK_SQL, build_restore_script
 
@@ -2921,6 +2921,59 @@ def record_daily_sales(branch, sale_date, snapshots, now):
         )
 
 
+@csrf_exempt
+def publish_cashier_sales(request):
+    """A branch PC sends one day's sales per user; they replace what it sent for that day before."""
+    if request.method != 'POST':
+        return JsonResponse({'status': 'error', 'message': 'Use POST method'}, status=405)
+
+    def number(value):
+        value = Decimal(str(value or 0))
+        if not value.is_finite() or abs(value) >= Decimal('1e15'):
+            raise ValueError
+        return value.quantize(Decimal('0.000001'), rounding=ROUND_HALF_UP)
+
+    now = timezone.now()
+    try:
+        payload = json.loads(request.body or '{}')
+        branch = str(payload.get('branch') or '').strip()
+        sale_date = parse_date(str(payload.get('sale_date') or ''))
+        if not branch or len(branch) > 255 or sale_date is None or sale_date.year < 2000:
+            raise ValueError
+        rows = {}
+        for item in payload['cashiers']:
+            cashier = str(item.get('cashier') or '').strip()[:150] or 'Unknown'
+            receipts = int(item.get('receipts') or 0)
+            if cashier.casefold() in rows or not 0 <= receipts < 2**31:
+                raise ValueError
+            rows[cashier.casefold()] = CashierDailySale(
+                branch=branch, sale_date=sale_date, cashier=cashier, receipts=receipts,
+                amount=number(item.get('amount')), returns_amount=number(item.get('returns_amount')),
+                payments=[
+                    {
+                        'method': str(payment.get('method') or 'Unknown')[:100],
+                        'currency': str(payment.get('currency') or '')[:20],
+                        'paid': str(number(payment.get('paid'))),
+                        'amount': str(number(payment.get('amount'))),
+                    }
+                    for payment in item.get('payments') or []
+                ],
+                updated_at=now,
+            )
+    except (AttributeError, KeyError, TypeError, ValueError, InvalidOperation):
+        return JsonResponse({'status': 'error', 'message': 'Branch, sale date and valid sales per user are required.'}, status=400)
+
+    with transaction.atomic():
+        CashierDailySale.objects.filter(branch__iexact=branch, sale_date=sale_date).delete()
+        CashierDailySale.objects.bulk_create(
+            rows.values(),
+            update_conflicts=True,
+            update_fields=['receipts', 'amount', 'returns_amount', 'payments', 'updated_at'],
+            unique_fields=['sale_date', 'branch', 'cashier'],
+        )
+    return JsonResponse({'status': 'ok', 'branch': branch, 'sale_date': sale_date.isoformat(), 'cashiers': len(rows)})
+
+
 def shop_today():
     """Today's date at the shops, not in UTC."""
     try:
@@ -2932,7 +2985,7 @@ def shop_today():
 
 @login_required(login_url='/login/')
 def daily_sales_page(request):
-    """Sales for one day (today unless another date is picked), by branch and product."""
+    """Sales for one day (today unless another date is picked), by branch, user and product."""
     response = render(request, 'thevillage/daily_sales.html', {'today': shop_today().isoformat()})
     response['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
     return response
@@ -2984,14 +3037,39 @@ def daily_sales_api(request):
         product['amount'] += row.amount
         product['quantity'] += row.quantity
 
+    # The till's own totals have discounts and returns taken off. Units x price stands in for a
+    # branch and day the till totals have not arrived for.
+    users = []
+    till_totals = {}
+    for row in CashierDailySale.objects.filter(sale_date=day):
+        key = row.branch.strip().lower()
+        entry = branches.setdefault(key, {
+            'branch': row.branch.strip(), 'amount': Decimal('0'), 'quantity': Decimal('0'), 'updated_at': None,
+        })
+        till_totals[key] = till_totals.get(key, Decimal('0')) + row.amount
+        entry['updated_at'] = max(filter(None, (entry['updated_at'], row.updated_at)))
+        if not branch or key == branch.lower():
+            users.append((entry, row))
+    for key, entry in branches.items():
+        entry['from_till'] = key in till_totals
+        entry['amount'] = till_totals.get(key, entry['amount'])
+    users.sort(key=lambda item: (-item[0]['amount'], item[0]['branch'].lower(), -item[1].amount, item[1].cashier.lower()))
+
     week_start = day - timedelta(days=6)
-    week_rows = DailyProductSale.objects.filter(sale_date__gte=week_start, sale_date__lte=day)
-    if branch:
-        week_rows = week_rows.filter(branch__iexact=branch)
-    week = {
-        row['sale_date']: row['total']
-        for row in week_rows.order_by().values('sale_date').annotate(total=Sum('amount'))
-    }
+    week_totals = {}
+    # Till totals second, so they win.
+    for model in (DailyProductSale, CashierDailySale):
+        week_rows = model.objects.filter(sale_date__gte=week_start, sale_date__lte=day)
+        if branch:
+            week_rows = week_rows.filter(branch__iexact=branch)
+        model_totals = {}
+        for row in week_rows.order_by().values('sale_date', 'branch').annotate(total=Sum('amount')):
+            key = (row['sale_date'], row['branch'].strip().lower())
+            model_totals[key] = model_totals.get(key, Decimal('0')) + row['total']
+        week_totals.update(model_totals)
+    week = {}
+    for (date, _), total in week_totals.items():
+        week[date] = week.get(date, Decimal('0')) + total
     product_rows = sorted(products.values(), key=lambda item: (-item['amount'], -item['quantity'], item['product_name']))
     updates = [item['updated_at'] for item in branches.values() if item['updated_at']]
     return JsonResponse({
@@ -2999,7 +3077,7 @@ def daily_sales_api(request):
         'date': day.isoformat(),
         'today': today.isoformat(),
         'branch': branch,
-        'amount': money(sum((item['amount'] for item in product_rows), Decimal('0'))),
+        'amount': money(week.get(day)),
         'quantity': units(sum((item['quantity'] for item in product_rows), Decimal('0'))),
         'product_count': len(product_rows),
         'no_price_count': sum(1 for item in product_rows if not item['amount']),
@@ -3013,8 +3091,20 @@ def daily_sales_api(request):
             {
                 'branch': item['branch'], 'amount': money(item['amount']), 'quantity': units(item['quantity']),
                 'updated_at': item['updated_at'].isoformat() if item['updated_at'] else None,
+                'from_till': item['from_till'],
             }
             for item in sorted(branches.values(), key=lambda item: (-item['amount'], item['branch'].lower()))
+        ],
+        'users': [
+            {
+                'branch': entry['branch'], 'user': row.cashier, 'receipts': row.receipts,
+                'amount': money(row.amount), 'returns_amount': money(row.returns_amount),
+                'payments': [
+                    {**payment, 'paid': money(Decimal(payment['paid'])), 'amount': money(Decimal(payment['amount']))}
+                    for payment in row.payments
+                ],
+            }
+            for entry, row in users
         ],
         'products': [
             {**item, 'amount': money(item['amount']), 'quantity': units(item['quantity'])}

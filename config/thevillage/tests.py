@@ -4488,6 +4488,57 @@ class DailySalesTests(TestCase):
 			self.snapshot(2, price='10.00', tax_rate='15', date='2026-12-19')
 		self.assertEqual(self.sales('2026-12-19')['amount'], '23.00')
 
+	def cashiers(self, *rows, date='2026-12-20', branch='AVONDALE', expected=200):
+		response = self.client.post('/api/sales/cashiers/', json.dumps({
+			'branch': branch, 'sale_date': date,
+			'cashiers': [{
+				'cashier': name, 'receipts': receipts, 'amount': amount, 'returns_amount': 0,
+				'payments': [{'method': 'USD', 'currency': 'USD', 'paid': amount, 'amount': amount}],
+			} for name, receipts, amount in rows],
+		}), content_type='application/json')
+		self.assertEqual(response.status_code, expected)
+
+	def test_users_are_grouped_by_branch_with_the_best_first(self):
+		self.cashiers(('TARI', 2, 5), ('RUDO', 4, 9.5))
+		self.cashiers(('TARI', 9, 40), branch='BORROWDALE')
+		data = self.sales()
+		self.assertEqual(
+			[(item['branch'], item['user'], item['receipts'], item['amount']) for item in data['users']],
+			[('BORROWDALE', 'TARI', 9, '40.00'), ('AVONDALE', 'RUDO', 4, '9.50'), ('AVONDALE', 'TARI', 2, '5.00')])
+		self.assertEqual(data['users'][0]['payments'], [{'method': 'USD', 'currency': 'USD', 'paid': '40.00', 'amount': '40.00'}])
+		self.assertEqual({item['user'] for item in self.sales(branch='avondale')['users']}, {'TARI', 'RUDO'})
+
+	def test_resent_day_replaces_the_users_of_that_branch_and_day_only(self):
+		self.cashiers(('TARI', 2, 5), ('RUDO', 4, 9))
+		self.cashiers(('TARI', 1, 7), date='2026-12-19')
+		self.cashiers(('TARI', 1, 8), branch='BORROWDALE')
+		self.cashiers(('TARI', 3, 6))
+		self.assertEqual([(item['branch'], item['amount']) for item in self.sales()['users']], [('BORROWDALE', '8.00'), ('AVONDALE', '6.00')])
+		self.assertEqual(self.sales('2026-12-19')['amount'], '7.00')
+		self.cashiers()
+		self.assertEqual(self.sales(branch='AVONDALE')['users'], [])
+
+	def test_till_totals_replace_units_times_price_where_they_arrived(self):
+		self.snapshot(4)
+		self.snapshot(2, branch='BORROWDALE')
+		self.snapshot(8, date='2026-12-19')
+		self.cashiers(('TARI', 2, 9.25))
+		data = self.sales()
+		self.assertEqual([(item['branch'], item['amount'], item['from_till']) for item in data['branches']], [('AVONDALE', '9.25', True), ('BORROWDALE', '5.00', False)])
+		self.assertEqual((data['amount'], data['week'][-1]['amount'], data['previous_amount']), ('14.25', '14.25', '20.00'))
+		self.assertEqual(self.sales(branch='AVONDALE')['amount'], '9.25')
+		self.assertEqual(data['quantity'], '6')
+
+	def test_bad_cashier_sales_change_nothing(self):
+		self.cashiers(('TARI', 2, 5))
+		for rows in ([('RUDO', 1, 'NaN')], [('RUDO', 1, 1), ('rudo', 1, 1)], [('RUDO', -1, 1)], [('RUDO', 1, 'x')]):
+			self.cashiers(*rows, expected=400)
+		self.cashiers(('RUDO', 1, 1), date='2026-02-31', expected=400)
+		self.cashiers(('RUDO', 1, 1), branch='', expected=400)
+		for body in ('[]', '{', '{"branch": "AVONDALE", "sale_date": "2026-12-20"}'):
+			self.assertEqual(self.client.post('/api/sales/cashiers/', body, content_type='application/json').status_code, 400)
+		self.assertEqual([item['user'] for item in self.sales()['users']], ['TARI'])
+
 	def test_today_is_the_shop_date(self):
 		with patch('thevillage.views.timezone.now', return_value=datetime(2026, 12, 20, 22, 30, tzinfo=datetime_timezone.utc)):
 			self.assertEqual(self.client.get('/api/sales/daily/').json()['date'], '2026-12-21')
