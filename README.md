@@ -39,3 +39,6 @@ Set the API address in the app's connection screen
 
 * First install on the VPS: `server/setup-vps.sh`.
 * Updates: push to `main`, then `ssh tash@77.216.200.15 "sudo deploy.sh thevillage"`.
+* Own domain (thevillage.co.zw): add DNS A records for `thevillage.co.zw` and `www.thevillage.co.zw`
+  pointing to `77.216.200.15`, then on the VPS run `sudo bash server/add-domain.sh`.
+  The sslip.io address keeps working, so branch POS apps need no change.
