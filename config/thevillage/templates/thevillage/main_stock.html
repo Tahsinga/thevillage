@@ -188,6 +188,7 @@
     .stock-table-wrap { overflow-x:auto; margin-top:16px; border:1px solid var(--line); }
     .loading-state { display:flex; align-items:center; justify-content:center; gap:10px; min-height:120px; }
     .loading-spinner { display:inline-block; width:22px; height:22px; border:3px solid #c9ddd5; border-top-color:var(--teal); border-radius:50%; animation:branch-card-spin .8s linear infinite; }
+    .waiting-note { display:block; margin-top:4px; color:#8a5a00; font:700 12px/1.3 Arial,sans-serif; }
     .more-rows { display:block; width:100%; min-height:48px; margin:0; color:var(--teal-dark); background:#e1f0eb; border:0; }
     .stock-table { width:100%; min-width:680px; border-collapse:collapse; }
     .stock-table th { padding:11px 13px; color:var(--muted); border-bottom:1px solid var(--line); text-align:left; font:700 10px Arial,sans-serif; letter-spacing:.8px; text-transform:uppercase; }
@@ -451,7 +452,8 @@
     <nav class="nav" aria-label="Main navigation"><a class="nav-link" href="/sales/">Daily sales</a><a class="nav-link" href="/stock/" aria-current="page">Main stock</a><a class="nav-link" href="/stock/product-matrix/">Branch stock matrix</a><a class="nav-link" href="/stock/movement-adjustments/">Movement adjustments</a><a class="nav-link" href="/stock/movements/history/">Product movements</a><a class="nav-link" href="/stock/restore/">Branch restore</a><a class="nav-link" href="/products/deleted/">Deleted products</a><a class="nav-link" href="/products/renamed/">Renamed products</a><a class="nav-link" href="/">Sale control</a><a class="nav-link" href="/history/">Cancellation history</a><a class="nav-link" href="/stock/settings/">Settings</a>{% if user.is_superuser %}<a class="nav-link" href="/users/">User accounts</a>{% endif %}<form method="post" action="/logout/" class="logout-form">{% csrf_token %}<button type="submit" class="logout-button">Sign out</button></form></nav>
   </header>
   <main>
-    <p class="intro">Update central stock or send stock to a connected branch.</p>
+    <p class="intro wide-only">Update central stock or send stock to a connected branch.</p>
+    <p class="intro phone-only">Find a product below and tap it to add stock or do a stock take.</p>
     <section class="workspace">
       <div class="stock-actions">
       <div class="panel" data-tv-fold>
@@ -650,6 +652,7 @@
 </div>
 <button id="section-jump-button" class="section-jump-button" type="button" aria-label="Go to stock activity">Stock activity</button>
 {% include 'thevillage/_sales_summary.html' %}
+{% include 'thevillage/_stock_entry.html' %}
 <script>
   const selectedBranch = document.querySelector('#selected-branch');
   const loadStockButton = document.querySelector('#load-stock-button');
@@ -868,7 +871,40 @@
       document.querySelector('#transfer-quantity').focus();
     }
   }
+  const phoneLayout = window.matchMedia('(max-width:760px)');
+  function waitingNote(product) {
+    const text = TheVillageStockEntry.waiting(selectedBranch.value, product.product_id, product.available_quantity);
+    return text ? `<span class="waiting-note">${escapeHtml(text)}</span>` : '';
+  }
+  // On a phone everything about adding or counting stock happens in one popup.
+  function openStockEntry(product) {
+    const branch = selectedBranch.value;
+    if (!branch) return;
+    const productId = String(product.product_id);
+    const find = () => branchCatalogProducts.find(item => String(item.product_id) === productId) || product;
+    TheVillageStockEntry.open({
+      productId,
+      name: product.product_name,
+      branches: [{key: branch, name: branch}],
+      branchKey: branch,
+      current: () => find().available_quantity,
+      send: ({mode, quantity, reference}) => {
+        if (!onlineBranchNames.has(branch.trim().toLowerCase())) throw new Error(`${branch} is offline or reconnecting. Nothing was sent; try again when it is online.`);
+        const update = {product_id: productId, product_name: product.product_name, quantity, branch};
+        return mode === 'stocktake'
+          ? TheVillageStockEntry.post('/api/stock/main/adjust/', {...update, reference})
+          : TheVillageStockEntry.post('/api/stock/transfers/', update);
+      },
+      saved: () => {
+        renderBranchProducts();
+        void loadBranchProducts(false);
+        void loadStockMovements();
+        void loadStockTransfers();
+      },
+    });
+  }
   function selectProduct(product) {
+    if (phoneLayout.matches) { openStockEntry(product); return; }
     setSelectedProduct(product, true);
   }
   function normalizedProductName(product) {
@@ -918,7 +954,7 @@
     highlightMovedButton.setAttribute('aria-pressed', String(highlightMoved));
   }
   const BRANCH_ROWS = 60;
-  let branchTable = { view: '', products: [], shown: 0, rows: () => '' };
+  let branchTable = { view: '', products: [], sections: new Map(), shown: 0, drawn: [], row: () => '' };
   const branchRowsObserver = new IntersectionObserver(entries => {
     if (entries.some(entry => entry.isIntersecting)) addBranchRows(BRANCH_ROWS);
   }, { rootMargin: '1200px 0px' });
@@ -954,14 +990,30 @@
     if (highlightCostAbove) {
       products = [...products].sort((a, b) => Number(isCostAbovePrice(b)) - Number(isCostAbovePrice(a)));
     }
-    const productRow = product => { const productId = escapeHtml(product.product_id); const isNegative = Number(product.available_quantity) < 0; const isNegativeMovement = Number(product.movement_balance) < 0; const movementMismatch = Number(product.available_quantity) !== Number(product.movement_balance); const duplicateRow = highlightDuplicates && isDuplicateName(product); const lowPriceRow = highlightLowPrices && isLowPrice(product); const costAbove = isCostAbovePrice(product); const costAboveRow = costAbove; const zeroCostRow = highlightZeroCost && isZeroCost(product); const movedRow = highlightMoved && movedOnDate(product); return `<tr class="${isNegative || isNegativeMovement ? 'negative-stock' : ''}${movementMismatch ? ' movement-mismatch' : ''}${duplicateRow ? ' duplicate-name' : ''}${lowPriceRow ? ' low-price' : ''}${costAboveRow ? ' cost-above' : ''}${zeroCostRow ? ' zero-cost' : ''}${movedRow ? ' moved-on-date' : ''}" data-product-id="${productId}"><td class="product-name">${escapeHtml(product.product_name)}${duplicateRow ? '<span class="highlight-label duplicate">Same name</span>' : ''}${lowPriceRow ? '<span class="highlight-label low-price">Low price</span>' : ''}${costAboveRow ? '<span class="highlight-label cost-above">Cost above price</span>' : ''}${zeroCostRow ? '<span class="highlight-label zero-cost">Zero cost</span>' : ''}${movedRow ? `<span class="highlight-label moved">${escapeHtml(dayMovements(product).map(type => dayMovementLabels[type] || type).join(', '))}</span>` : ''}</td><td${costAbove ? ' class="cost-above-price" title="Cost price is more than the selling price"' : ''}>${escapeHtml(product.cost_price ?? '')}</td><td>${escapeHtml(product.selling_price)}</td><td><form class="tax-rate-form" data-product-tax-rate="${productId}"><input type="number" min="0" max="100" step="0.01" value="${escapeHtml(product.tax_rate ?? 0)}" aria-label="Tax rate percentage for ${escapeHtml(product.product_name)}"><button type="submit">Save tax</button></form></td><td><strong>${escapeHtml(product.available_quantity)}</strong>${isNegative ? '<span class="negative-stock-label">Negative stock</span>' : ''}</td><td><strong>${escapeHtml(product.movement_balance)}</strong>${isNegativeMovement ? '<span class="negative-stock-label">Negative movement</span>' : ''}</td><td>${escapeHtml(product.sent_quantity)}</td><td>${escapeHtml(product.sold_quantity)}</td><td><button type="button" data-product-rename="${productId}">Rename</button><button type="button" data-product-movement="${productId}">Movement</button><button type="button" class="set-stock-button" data-product-set-stock="${productId}">Set stock</button><button type="button" data-product-select="${productId}">Select</button><button type="button" class="delete-product-button" data-product-delete="${productId}" aria-label="Delete ${escapeHtml(product.product_name)} from all branches">Delete from all branches</button></td></tr>`; };
+    const productRow = product => { const productId = escapeHtml(product.product_id); const isNegative = Number(product.available_quantity) < 0; const isNegativeMovement = Number(product.movement_balance) < 0; const movementMismatch = Number(product.available_quantity) !== Number(product.movement_balance); const duplicateRow = highlightDuplicates && isDuplicateName(product); const lowPriceRow = highlightLowPrices && isLowPrice(product); const costAbove = isCostAbovePrice(product); const costAboveRow = costAbove; const zeroCostRow = highlightZeroCost && isZeroCost(product); const movedRow = highlightMoved && movedOnDate(product); return `<tr class="${isNegative || isNegativeMovement ? 'negative-stock' : ''}${movementMismatch ? ' movement-mismatch' : ''}${duplicateRow ? ' duplicate-name' : ''}${lowPriceRow ? ' low-price' : ''}${costAboveRow ? ' cost-above' : ''}${zeroCostRow ? ' zero-cost' : ''}${movedRow ? ' moved-on-date' : ''}" data-product-id="${productId}"><td class="product-name">${escapeHtml(product.product_name)}${duplicateRow ? '<span class="highlight-label duplicate">Same name</span>' : ''}${lowPriceRow ? '<span class="highlight-label low-price">Low price</span>' : ''}${costAboveRow ? '<span class="highlight-label cost-above">Cost above price</span>' : ''}${zeroCostRow ? '<span class="highlight-label zero-cost">Zero cost</span>' : ''}${movedRow ? `<span class="highlight-label moved">${escapeHtml(dayMovements(product).map(type => dayMovementLabels[type] || type).join(', '))}</span>` : ''}</td><td${costAbove ? ' class="cost-above-price" title="Cost price is more than the selling price"' : ''}>${escapeHtml(product.cost_price ?? '')}</td><td>${escapeHtml(product.selling_price)}</td><td><form class="tax-rate-form" data-product-tax-rate="${productId}"><input type="number" min="0" max="100" step="0.01" value="${escapeHtml(product.tax_rate ?? 0)}" aria-label="Tax rate percentage for ${escapeHtml(product.product_name)}"><button type="submit">Save tax</button></form></td><td><strong>${escapeHtml(product.available_quantity)}</strong>${waitingNote(product)}${isNegative ? '<span class="negative-stock-label">Negative stock</span>' : ''}</td><td><strong>${escapeHtml(product.movement_balance)}</strong>${isNegativeMovement ? '<span class="negative-stock-label">Negative movement</span>' : ''}</td><td>${escapeHtml(product.sent_quantity)}</td><td>${escapeHtml(product.sold_quantity)}</td><td><button type="button" data-product-rename="${productId}">Rename</button><button type="button" data-product-movement="${productId}">Movement</button><button type="button" class="set-stock-button" data-product-set-stock="${productId}">Set stock</button><button type="button" data-product-select="${productId}"><span class="wide-only">Select</span><span class="phone-only">Add stock / Stock take</span></button><button type="button" class="card-more phone-only" aria-expanded="false">More</button><button type="button" class="delete-product-button" data-product-delete="${productId}" aria-label="Delete ${escapeHtml(product.product_name)} from all branches">Delete from all branches</button></td></tr>`; };
+    const view = JSON.stringify([selectedBranch.value, query, highlightDuplicates, highlightLowPrices, highlightCostAbove, highlightZeroCost, highlightMoved]);
+    const tableBody = branchProducts.querySelector('.stock-table tbody');
+    if (tableBody && !highlightMoved && view === branchTable.view && products.length === branchTable.products.length
+        && products.every((product, index) => product.product_id === branchTable.products[index].product_id)) {
+      // Same list with new figures: only the rows that changed are replaced, so the page stays
+      // exactly where the user had scrolled to.
+      products.slice(0, branchTable.shown).forEach((product, index) => {
+        const html = productRow(product);
+        if (html === branchTable.drawn[index]) return;
+        const open = tableBody.rows[index].classList.contains('card-open');
+        tableBody.rows[index].outerHTML = html;
+        branchTable.drawn[index] = html;
+        if (open) tableBody.rows[index].querySelector('.card-more').click();
+      });
+      branchTable.products = products;
+      branchTable.row = productRow;
+      return;
+    }
     const sections = highlightMoved && products.length ? movedSections(products) : new Map();
     // The same list redrawn after a save or refresh keeps as many rows as were already on screen.
-    const view = JSON.stringify([selectedBranch.value, query, highlightDuplicates, highlightLowPrices, highlightCostAbove, highlightZeroCost, highlightMoved]);
     const rowCount = view === branchTable.view ? Math.max(branchTable.shown, BRANCH_ROWS) : BRANCH_ROWS;
     branchTable = {
-      view, products, shown: 0,
-      rows: (from, to) => products.slice(from, to).map((product, index) => (sections.get(from + index) || '') + productRow(product)).join(''),
+      view, products, sections, shown: 0, drawn: [], row: productRow,
     };
     branchRowsObserver.disconnect();
     branchProducts.innerHTML = products.length
@@ -976,7 +1028,13 @@
     if (!more) return;
     const from = branchTable.shown;
     branchTable.shown = Math.min(from + count, branchTable.products.length);
-    branchProducts.querySelector('tbody').insertAdjacentHTML('beforeend', branchTable.rows(from, branchTable.shown));
+    let html = '';
+    branchTable.products.slice(from, branchTable.shown).forEach((product, index) => {
+      const row = branchTable.row(product);
+      branchTable.drawn.push(row);
+      html += (branchTable.sections.get(from + index) || '') + row;
+    });
+    branchProducts.querySelector('tbody').insertAdjacentHTML('beforeend', html);
     branchRowsObserver.disconnect();
     more.hidden = branchTable.shown >= branchTable.products.length;
     if (more.hidden) return;
@@ -1731,7 +1789,15 @@
       void describeProductDeletion(product, branch);
       return;
     }
-    if (!event.target.closest('[data-product-select]')) return;
+    const moreButton = event.target.closest('.card-more');
+    if (moreButton) {
+      const open = moreButton.closest('tr').classList.toggle('card-open');
+      moreButton.textContent = open ? 'Less' : 'More';
+      moreButton.setAttribute('aria-expanded', String(open));
+      return;
+    }
+    // On a phone the whole card opens the popup, apart from its own fields and buttons.
+    if (!event.target.closest('[data-product-select]') && (!phoneLayout.matches || event.target.closest('button, input, form, a'))) return;
     const row = event.target.closest('[data-product-id]');
     if (!row) return;
     const product = branchCatalogProducts.find(item => String(item.product_id) === row.dataset.productId);
@@ -2175,6 +2241,11 @@
     branchCatalogSinceBranch = '';
     loadBranchProducts(true);
   });
+  const hideJumpOverProducts = () => {
+    const box = productsPanel.getBoundingClientRect();
+    sectionJumpButton.classList.toggle('over-products', box.top < innerHeight * .6 && box.bottom > innerHeight);
+  };
+  addEventListener('scroll', hideJumpOverProducts, {passive: true});
   sectionJumpButton.addEventListener('click', () => {
     const target = document.querySelector(sectionJumpButton.dataset.target);
     target?.scrollIntoView({ behavior: 'smooth', block: 'start' });

@@ -1,5 +1,6 @@
 /* Phone layout shared by every page. Loaded after each page's own styles. */
 .tv-tabs, .tv-tools-toggle, .tv-sheet:not([open]) { display:none; }
+@media (min-width:761px) { .phone-only { display:none !important; } }
 
 @media (max-width:760px) {
   html { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
@@ -44,6 +45,9 @@
   .tv-sheet-body a[aria-current] { color:#fff; background:#087f78; border-color:#087f78; }
   .tv-sheet-body .tv-signout { width:100%; min-height:50px; margin:10px 0 0; color:#9c352b; background:#fbe9e6; border:0; border-radius:8px; font:700 14px Arial,sans-serif; letter-spacing:0; text-transform:none; }
 
+  .phone-only { display:block; }
+  .wide-only, .phone-only[hidden] { display:none !important; }
+
   /* Tables as cards: the first column is the title, the rest are labelled pairs. */
   table.tv-cards { display:block; width:100%; min-width:0; background:none; }
   table.tv-cards > thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
@@ -61,14 +65,24 @@
 
   table.tv-cards > tbody > tr > td small { font-size:13px; }
   table.tv-cards > tbody > tr > td:last-child > a { display:inline-flex; align-items:center; min-height:44px; }
-  #branch-products table.tv-cards > tbody > tr { grid-template-columns:repeat(3, minmax(0, 1fr)); contain-intrinsic-size:auto 370px; }
+  #branch-products table.tv-cards > tbody > tr { grid-template-columns:repeat(3, minmax(0, 1fr)); contain-intrinsic-size:auto 262px; }
   /* Prices and sold, then the balances, then the tax field and the buttons. */
   #branch-products td:nth-child(5), #branch-products td:nth-child(6), #branch-products td:nth-child(7) { order:1; }
   #branch-products td:nth-child(4) { order:2; }
   #branch-products td:nth-child(9) { order:3; }
   #branch-products table.tv-cards > tbody > tr > td:nth-child(9) { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
   #branch-products td:nth-child(9) > button { width:100%; color:#075d5a; background:#e1f0eb; border:0; }
-  #branch-products td:nth-child(9) > [data-product-select] { order:-1; grid-column:1/-1; color:#fff; background:#087f78; }
+  #branch-products table.tv-cards > tbody > tr > td:nth-child(9) { grid-template-columns:minmax(0, 1fr) auto; }
+  #branch-products td:nth-child(9) > [data-product-select] { order:-2; min-height:50px; color:#fff; background:#087f78; border-radius:10px; font-size:15px; letter-spacing:0; text-transform:none; white-space:normal; }
+  #branch-products td:nth-child(9) > .card-more { order:-1; min-height:50px; padding:0 16px; border-radius:10px; font-size:14px; letter-spacing:0; text-transform:none; }
+  /* The other buttons and the tax field stay behind "More" until asked for. */
+  #branch-products tr:not(.card-open) > td:nth-child(4), #branch-products tr:not(.card-open) > td:nth-child(9) > button:not([data-product-select], .card-more) { display:none !important; }
+  #branch-products tr.card-open > td:nth-child(9) > button:not([data-product-select], .card-more) { grid-column:1/-1; }
+  #branch-products .product-name { font-weight:700; }
+  #branch-products td strong { font-size:18px; }
+  /* The jump button would cover the buttons of the cards. */
+  #section-jump-button.over-products { display:none; }
+  .stock-actions > .panel[data-tv-fold], .transfer-section:has(#transfer-form) { display:none; }
   #branch-products td:nth-child(9) > .delete-product-button { grid-column:1/-1; color:#9c352b; background:#fbe9e6; }
   #branch-products tr.zero-cost, #branch-products tr.movement-mismatch { background:#fff4d1; }
   #branch-products tr.duplicate-name { background:#e3effc; }
