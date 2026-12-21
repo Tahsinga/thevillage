@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>TheVillage | Main stock</title>
   <style>
     :root { --ink:#182326; --muted:#6d7b7d; --line:#dbe3df; --paper:#f5f7f4; --white:#fff; --teal:#087f78; --teal-dark:#075d5a; --coral:#d95f4d; }
@@ -441,18 +441,19 @@
       .product-movement-filters button { width:100%; grid-column:1/-1; }
     }
   </style>
+  {% include 'thevillage/_mobile_head.html' %}
 </head>
 <body>
 <div class="shell">
   <header>
     <div class="page-title"><p class="eyebrow">TheVillage operations</p><h1>Main stock</h1></div>
-    <nav class="nav" aria-label="Main navigation"><a class="nav-link" href="/stock/" aria-current="page">Main stock</a><a class="nav-link" href="/stock/product-matrix/">Branch stock matrix</a><a class="nav-link" href="/stock/movement-adjustments/">Movement adjustments</a><a class="nav-link" href="/stock/movements/history/">Product movements</a><a class="nav-link" href="/stock/restore/">Branch restore</a><a class="nav-link" href="/products/deleted/">Deleted products</a><a class="nav-link" href="/products/renamed/">Renamed products</a><a class="nav-link" href="/">Sale control</a><a class="nav-link" href="/history/">Cancellation history</a><a class="nav-link" href="/stock/settings/">Settings</a>{% if user.is_superuser %}<a class="nav-link" href="/users/">User accounts</a>{% endif %}<form method="post" action="/logout/" class="logout-form">{% csrf_token %}<button type="submit" class="logout-button">Sign out</button></form></nav>
+    <nav class="nav" aria-label="Main navigation"><a class="nav-link" href="/sales/">Daily sales</a><a class="nav-link" href="/stock/" aria-current="page">Main stock</a><a class="nav-link" href="/stock/product-matrix/">Branch stock matrix</a><a class="nav-link" href="/stock/movement-adjustments/">Movement adjustments</a><a class="nav-link" href="/stock/movements/history/">Product movements</a><a class="nav-link" href="/stock/restore/">Branch restore</a><a class="nav-link" href="/products/deleted/">Deleted products</a><a class="nav-link" href="/products/renamed/">Renamed products</a><a class="nav-link" href="/">Sale control</a><a class="nav-link" href="/history/">Cancellation history</a><a class="nav-link" href="/stock/settings/">Settings</a>{% if user.is_superuser %}<a class="nav-link" href="/users/">User accounts</a>{% endif %}<form method="post" action="/logout/" class="logout-form">{% csrf_token %}<button type="submit" class="logout-button">Sign out</button></form></nav>
   </header>
   <main>
     <p class="intro">Update central stock or send stock to a connected branch.</p>
     <section class="workspace">
       <div class="stock-actions">
-      <div class="panel">
+      <div class="panel" data-tv-fold>
         <h2>Update main stock</h2>
         <p class="sub">Enter the exact stock-take value for this product.</p>
         <form id="main-stock-form">
@@ -480,7 +481,7 @@
             <button id="adjustment-reports-button" type="button" title="Before and after balances of each movement adjustment">Adjustment reports</button>
           </div>
         </div>
-        <section class="transfer-section">
+        <section class="transfer-section" data-tv-fold>
           <div class="transfer-section-heading"><h2>Send stock to branch</h2><p class="sub">Filter and select a Main POS product, then enter the quantity to send.</p></div>
           <form id="transfer-form" class="transfer-form">
             <label class="product-picker">Product<input id="transfer-search" type="search" autocomplete="off" required placeholder="Type to filter products"><datalist id="transfer-products"></datalist><div id="transfer-product-options" class="product-picker-options" role="listbox"></div></label>
@@ -509,7 +510,7 @@
           </form>
           <div id="branch-product-notice" class="notice" role="status"></div>
         </div>
-        <section class="transfer-section branch-price-section">
+        <section class="transfer-section branch-price-section" data-tv-fold>
           <div class="transfer-section-heading"><h2>Update branch price</h2><p class="sub">Select a branch product and enter its new cost price or selling price. The cost price is saved the same at all branches.</p></div>
           <form id="branch-price-form" class="transfer-form branch-price-form">
             <label class="product-picker">Product<input id="branch-price-search" type="search" autocomplete="off" required placeholder="Type to filter branch products"><datalist id="branch-price-products"></datalist><div id="branch-price-product-options" class="product-picker-options" role="listbox"></div></label>
@@ -525,7 +526,7 @@
       </div>
       </div>
       <div id="products-panel" class="panel panel-wide product-browser branch-data-card" data-branch-loading-card>
-        <div class="products-heading"><div class="products-title"><h2>Branch products</h2><span id="product-catalog-status" class="catalog-status">Select a branch to load products.</span></div><div class="products-toolbar"><div class="toolbar-row" role="group" aria-label="Highlight products"><span class="toolbar-label">Highlight</span><div class="highlight-tools"><button id="highlight-duplicates" class="highlight-chip" type="button" aria-pressed="false" title="Highlight products that share a name"><span class="chip-dot" aria-hidden="true"></span>Same names<span class="chip-count" data-chip-count>0</span></button><div class="price-chip-group"><button id="highlight-low-prices" class="highlight-chip" type="button" aria-pressed="false" title="Highlight products priced at or under the limit"><span class="chip-dot" aria-hidden="true"></span>Low prices<span class="chip-count" data-chip-count>0</span></button><label class="low-price-limit">&le;<input id="low-price-limit" type="number" min="0" step="0.01" value="0.50" aria-label="Low price limit"></label></div><button id="highlight-cost-above" class="highlight-chip" type="button" aria-pressed="false" title="Products whose cost price is more than the selling price are highlighted; press to list them first"><span class="chip-dot" aria-hidden="true"></span>Cost above price<span class="chip-count" data-chip-count>0</span></button><button id="highlight-zero-cost" class="highlight-chip" type="button" aria-pressed="false" title="Highlight products whose cost price is 0.00"><span class="chip-dot" aria-hidden="true"></span>Zero cost<span class="chip-count" data-chip-count>0</span></button><div class="moved-chip-group"><button id="highlight-moved" class="highlight-chip" type="button" aria-pressed="false" title="List the products that had TheVillage movement (new stock, sold, sent, maintained, adjusted) on the movement date first, then the rest"><span class="chip-dot" aria-hidden="true"></span>Moved on date<span class="chip-count" data-chip-count>0</span></button><label class="moved-date-label">on<input id="product-movement-date" type="date" aria-label="Movement date"></label><button id="moved-date-yesterday" class="moved-date-quick" type="button">Yesterday</button><button id="moved-date-today" class="moved-date-quick" type="button">Today</button></div></div></div><div class="toolbar-row" role="group" aria-label="Cost prices"><span class="toolbar-label">Cost prices</span><div class="toolbar-items"><button id="cost-progress-open" class="rename-status-button refresh-stock-button" type="button" title="See which branches have applied the new cost prices">Cost updates</button><button id="adjust-all-costs" class="adjust-costs-button" type="button" disabled title="Use this branch's cost prices at all the other branches">Adjust all cost prices</button></div></div><div class="toolbar-row" role="group" aria-label="View"><span class="toolbar-label">View</span><div class="toolbar-items"><button id="rename-status-open" class="rename-status-button refresh-stock-button" type="button" title="See which branches have received renamed products">Renames</button></div></div></div></div>
+        <div class="products-heading"><div class="products-title"><h2>Branch products</h2><span id="product-catalog-status" class="catalog-status">Select a branch to load products.</span></div><button class="tv-tools-toggle" type="button" data-tv-tools aria-expanded="false">Highlight and cost tools</button><div class="products-toolbar"><div class="toolbar-row" role="group" aria-label="Highlight products"><span class="toolbar-label">Highlight</span><div class="highlight-tools"><button id="highlight-duplicates" class="highlight-chip" type="button" aria-pressed="false" title="Highlight products that share a name"><span class="chip-dot" aria-hidden="true"></span>Same names<span class="chip-count" data-chip-count>0</span></button><div class="price-chip-group"><button id="highlight-low-prices" class="highlight-chip" type="button" aria-pressed="false" title="Highlight products priced at or under the limit"><span class="chip-dot" aria-hidden="true"></span>Low prices<span class="chip-count" data-chip-count>0</span></button><label class="low-price-limit">&le;<input id="low-price-limit" type="number" min="0" step="0.01" value="0.50" aria-label="Low price limit"></label></div><button id="highlight-cost-above" class="highlight-chip" type="button" aria-pressed="false" title="Products whose cost price is more than the selling price are highlighted; press to list them first"><span class="chip-dot" aria-hidden="true"></span>Cost above price<span class="chip-count" data-chip-count>0</span></button><button id="highlight-zero-cost" class="highlight-chip" type="button" aria-pressed="false" title="Highlight products whose cost price is 0.00"><span class="chip-dot" aria-hidden="true"></span>Zero cost<span class="chip-count" data-chip-count>0</span></button><div class="moved-chip-group"><button id="highlight-moved" class="highlight-chip" type="button" aria-pressed="false" title="List the products that had TheVillage movement (new stock, sold, sent, maintained, adjusted) on the movement date first, then the rest"><span class="chip-dot" aria-hidden="true"></span>Moved on date<span class="chip-count" data-chip-count>0</span></button><label class="moved-date-label">on<input id="product-movement-date" type="date" aria-label="Movement date"></label><button id="moved-date-yesterday" class="moved-date-quick" type="button">Yesterday</button><button id="moved-date-today" class="moved-date-quick" type="button">Today</button></div></div></div><div class="toolbar-row" role="group" aria-label="Cost prices"><span class="toolbar-label">Cost prices</span><div class="toolbar-items"><button id="cost-progress-open" class="rename-status-button refresh-stock-button" type="button" title="See which branches have applied the new cost prices">Cost updates</button><button id="adjust-all-costs" class="adjust-costs-button" type="button" disabled title="Use this branch's cost prices at all the other branches">Adjust all cost prices</button></div></div><div class="toolbar-row" role="group" aria-label="View"><span class="toolbar-label">View</span><div class="toolbar-items"><button id="rename-status-open" class="rename-status-button refresh-stock-button" type="button" title="See which branches have received renamed products">Renames</button></div></div></div></div>
         <label>Search products<input id="branch-product-search" type="search" placeholder="Search products by name, code, or barcode" autocomplete="off"></label>
         <div id="branch-products" class="stock-table-wrap"><p class="empty">Select a branch to see its products.</p></div>
       </div>
@@ -859,7 +860,11 @@
       document.querySelector(nameSelector).value = product.product_name;
     });
     void loadSelectedBranchPrice(product.product_id, product.product_name);
-    if (focusTransfer) document.querySelector('#transfer-quantity').focus();
+    if (focusTransfer) {
+      // On a phone the form is folded away until it is needed.
+      window.TheVillagePhone?.unfold(document.querySelector('#transfer-form'));
+      document.querySelector('#transfer-quantity').focus();
+    }
   }
   function selectProduct(product) {
     setSelectedProduct(product, true);
@@ -2414,5 +2419,6 @@
   }, 30000);
 </script>
 {% include 'thevillage/_bandwidth_meter.html' %}
+{% include 'thevillage/_mobile_nav.html' %}
 </body>
 </html>

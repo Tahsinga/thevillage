@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>TheVillage | Deleted products</title>
   <style>
     /* Same theme and layout as the Main stock page. */
@@ -128,12 +128,13 @@
       .stock-table th, .stock-table td { padding:10px 9px; }
     }
   </style>
+  {% include 'thevillage/_mobile_head.html' %}
 </head>
 <body>
 <div class="shell">
   <header>
     <div class="page-title"><p class="eyebrow">TheVillage operations</p><h1>Deleted products</h1></div>
-    <nav class="nav" aria-label="Main navigation"><a class="nav-link" href="/stock/">Main stock</a><a class="nav-link" href="/stock/product-matrix/">Branch stock matrix</a><a class="nav-link" href="/stock/movement-adjustments/">Movement adjustments</a><a class="nav-link" href="/stock/movements/history/">Product movements</a><a class="nav-link" href="/stock/restore/">Branch restore</a><a class="nav-link" href="/products/deleted/" aria-current="page">Deleted products</a><a class="nav-link" href="/products/renamed/">Renamed products</a><a class="nav-link" href="/">Sale control</a><a class="nav-link" href="/history/">Cancellation history</a>{% if user.is_superuser %}<a class="nav-link" href="/users/">User accounts</a>{% endif %}<form method="post" action="/logout/" class="logout-form">{% csrf_token %}<button type="submit" class="logout-button">Sign out</button></form></nav>
+    <nav class="nav" aria-label="Main navigation"><a class="nav-link" href="/sales/">Daily sales</a><a class="nav-link" href="/stock/">Main stock</a><a class="nav-link" href="/stock/product-matrix/">Branch stock matrix</a><a class="nav-link" href="/stock/movement-adjustments/">Movement adjustments</a><a class="nav-link" href="/stock/movements/history/">Product movements</a><a class="nav-link" href="/stock/restore/">Branch restore</a><a class="nav-link" href="/products/deleted/" aria-current="page">Deleted products</a><a class="nav-link" href="/products/renamed/">Renamed products</a><a class="nav-link" href="/">Sale control</a><a class="nav-link" href="/history/">Cancellation history</a>{% if user.is_superuser %}<a class="nav-link" href="/users/">User accounts</a>{% endif %}<form method="post" action="/logout/" class="logout-form">{% csrf_token %}<button type="submit" class="logout-button">Sign out</button></form></nav>
   </header>
   <main>
     <p class="intro">A deleted product is removed from every branch. If a branch POS still has it active, the deletion is sent to that branch again automatically.</p>
@@ -462,5 +463,6 @@
   window.setInterval(loadDeletionHistory, 30000);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') loadDeletionHistory(); });
 </script>
+{% include 'thevillage/_mobile_nav.html' %}
 </body>
 </html>

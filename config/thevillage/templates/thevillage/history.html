@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>TheVillage | Cancellation history</title>
   <style>
     :root { --ink:#182326; --muted:#6d7b7d; --line:#dbe3df; --paper:#f5f7f4; --white:#fff; --teal:#087f78; --teal-dark:#075d5a; --coral:#d95f4d; }
@@ -49,12 +49,13 @@
     .close-details { float:right; height:34px; padding:0 11px; font-size:10px; }
     @media (max-width:760px) { header { display:block; padding:28px 16px 24px; } .back { display:block; margin-top:20px; } main { padding:0 16px 36px; } .toolbar { display:block; } .filter { margin-top:16px; } input { flex:1; width:auto; } }
   </style>
+  {% include 'thevillage/_mobile_head.html' %}
 </head>
 <body>
 <div class="shell">
   <header>
     <div><p class="eyebrow">TheVillage operations</p><h1>Cancellation history</h1></div>
-    <div><a class="back" href="/">Back to sale control</a>{% if user.is_superuser %} <a class="back" href="/users/">User accounts</a>{% endif %}<form method="post" action="/logout/" class="logout-form">{% csrf_token %}<button type="submit" class="logout-button">Sign out</button></form></div>
+    <div><a class="back" href="/sales/">Daily sales</a> <a class="back" href="/">Back to sale control</a>{% if user.is_superuser %} <a class="back" href="/users/">User accounts</a>{% endif %}<form method="post" action="/logout/" class="logout-form">{% csrf_token %}<button type="submit" class="logout-button">Sign out</button></form></div>
   </header>
   <main>
     <div class="toolbar">
@@ -119,5 +120,6 @@
   setInterval(loadHistory, 30000);
 </script>
 {% include 'thevillage/_bandwidth_meter.html' %}
+{% include 'thevillage/_mobile_nav.html' %}
 </body>
 </html>

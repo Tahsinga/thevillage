@@ -4406,3 +4406,97 @@ class DeleteAtOwnNumberingBranchTests(TestCase):
         BranchVisibility.objects.filter(branch='MVUMA').update(share_products=True)
         self.assertIn(('WEST', 4209), self.inbox())
         self.assertIn(4209, self.shared('WEST'))
+
+
+class DailySalesTests(TestCase):
+	def setUp(self):
+		cache.clear()
+		self.client.force_login(get_user_model().objects.create_user(username='sales-viewer', password='SalesView4182!'))
+
+	def snapshot(self, sold, price='2.50', date='2026-12-20', branch='AVONDALE', product_id=1, name='RICE 2KG', **extra):
+		response = self.client.post('/api/stock/snapshot/', json.dumps({
+			'branch': branch, 'movement_date': date,
+			'products': [{
+				'product_id': product_id, 'product_name': name, 'available_quantity': 10,
+				'selling_price': price, 'sold_quantity': sold, 'received_quantity': 0, **extra,
+			}],
+		}), content_type='application/json')
+		self.assertEqual(response.status_code, 200)
+
+	def sales(self, date='2026-12-20', **params):
+		response = self.client.get('/api/sales/daily/', {'date': date, **params})
+		self.assertEqual(response.status_code, 200)
+		return response.json()
+
+	def test_running_total_is_not_counted_twice(self):
+		for sold in (3, 3, 5):
+			self.snapshot(sold)
+		data = self.sales()
+		self.assertEqual((data['amount'], data['quantity']), ('12.50', '5'))
+
+	def test_cancelled_sale_comes_off_and_new_sales_count_again(self):
+		for sold, amount in ((4, '10.00'), (1, '2.50'), (3, '7.50'), (0, '0.00')):
+			self.snapshot(sold)
+			self.assertEqual(self.sales()['amount'], amount)
+
+	def test_price_change_only_affects_later_sales(self):
+		self.snapshot(2, price='2.00')
+		self.snapshot(2, price='3.00')
+		self.assertEqual(self.sales()['amount'], '4.00')
+		self.snapshot(3, price='3.00')
+		self.assertEqual(self.sales()['amount'], '7.00')
+
+	def test_weighed_items_use_the_exact_quantity(self):
+		self.snapshot('1.35', price='10.00')
+		data = self.sales()
+		self.assertEqual((data['amount'], data['quantity']), ('13.50', '1.35'))
+
+	def test_sales_belong_to_the_date_the_branch_reports(self):
+		self.snapshot(4, date='2026-12-19')
+		self.snapshot(2)
+		data = self.sales()
+		self.assertEqual((data['amount'], data['previous_amount']), ('5.00', '10.00'))
+		self.assertEqual([item['amount'] for item in data['week'][-2:]], ['10.00', '5.00'])
+		self.assertEqual(self.sales('2026-12-18')['amount'], '0.00')
+
+	def test_branch_filter_and_branch_totals(self):
+		self.snapshot(2)
+		self.snapshot(6, branch='BORROWDALE')
+		everything = self.sales()
+		self.assertEqual(everything['amount'], '20.00')
+		self.assertEqual([(item['branch'], item['amount']) for item in everything['branches']], [('BORROWDALE', '15.00'), ('AVONDALE', '5.00')])
+		one = self.sales(branch='avondale')
+		self.assertEqual((one['amount'], one['quantity'], len(one['branches'])), ('5.00', '2', 2))
+		self.assertEqual(one['week'][-1]['amount'], '5.00')
+
+	def test_same_number_for_different_products_is_listed_separately(self):
+		self.snapshot(1)
+		self.snapshot(1, branch='BORROWDALE', name='SUGAR 2KG')
+		self.assertEqual({item['product_name'] for item in self.sales()['products']}, {'RICE 2KG', 'SUGAR 2KG'})
+
+	def test_product_without_a_price_is_reported_then_valued(self):
+		self.snapshot(2, price='0')
+		self.assertEqual(self.sales()['no_price_count'], 1)
+		self.snapshot(2, price='1.50')
+		data = self.sales()
+		self.assertEqual((data['no_price_count'], data['amount']), (0, '3.00'))
+
+	def test_tax_is_added_only_when_prices_exclude_it(self):
+		self.snapshot(2, price='10.00', tax_rate='15')
+		self.assertEqual(self.sales()['amount'], '20.00')
+		with override_settings(SALES_PRICES_INCLUDE_TAX=False):
+			self.snapshot(2, price='10.00', tax_rate='15', date='2026-12-19')
+		self.assertEqual(self.sales('2026-12-19')['amount'], '23.00')
+
+	def test_today_is_the_shop_date(self):
+		with patch('thevillage.views.timezone.now', return_value=datetime(2026, 12, 20, 22, 30, tzinfo=datetime_timezone.utc)):
+			self.assertEqual(self.client.get('/api/sales/daily/').json()['date'], '2026-12-21')
+
+	def test_bad_dates_are_rejected(self):
+		for value in ('nonsense', '2026-02-31', '0001-01-01'):
+			self.assertEqual(self.client.get('/api/sales/daily/', {'date': value}).status_code, 400)
+
+	def test_login_is_required(self):
+		self.client.logout()
+		self.assertEqual(self.client.get('/sales/').status_code, 302)
+		self.assertEqual(self.client.get('/api/sales/daily/').status_code, 302)

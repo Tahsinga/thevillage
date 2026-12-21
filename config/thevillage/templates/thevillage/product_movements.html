@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>TheVillage | Product movement history</title>
   <style>
     :root { --ink:#182326; --muted:#6d7b7d; --line:#dbe3df; --paper:#f5f7f4; --white:#fff; --teal:#087f78; --teal-dark:#075d5a; --coral:#d95f4d; }
@@ -40,12 +40,13 @@
     .empty { padding:22px; color:var(--muted); font:14px Arial,sans-serif; }
     @media (max-width:800px) { header { display:block; padding-top:28px; padding-bottom:24px; } .nav { justify-content:flex-start; margin-top:20px; } main { padding-left:16px; padding-right:16px; } .panel { padding:20px; } .filters { grid-template-columns:1fr 1fr; } .filters label:first-child { grid-column:1/-1; } }
   </style>
+  {% include 'thevillage/_mobile_head.html' %}
 </head>
 <body>
 <div class="shell">
   <header>
     <div><p class="eyebrow">TheVillage operations</p><h1>Product movements</h1></div>
-    <nav class="nav"><a href="/stock/">Main stock</a><a href="/">Sale control</a><a href="/history/">Cancellation history</a><form method="post" action="/logout/" class="logout-form">{% csrf_token %}<button type="submit" class="logout-button">Sign out</button></form></nav>
+    <nav class="nav"><a href="/sales/">Daily sales</a><a href="/stock/">Main stock</a><a href="/">Sale control</a><a href="/history/">Cancellation history</a><form method="post" action="/logout/" class="logout-form">{% csrf_token %}<button type="submit" class="logout-button">Sign out</button></form></nav>
   </header>
   <main>
     <p class="intro">Trace when stock was added or sold, how much changed, and who or what recorded the movement.</p>
@@ -206,5 +207,6 @@
   });
 </script>
 {% include 'thevillage/_bandwidth_meter.html' %}
+{% include 'thevillage/_mobile_nav.html' %}
 </body>
 </html>

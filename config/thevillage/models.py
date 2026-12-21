@@ -151,6 +151,27 @@ class StockMovement(models.Model):
 		]
 
 
+class DailyProductSale(models.Model):
+	"""What one branch sold of one product on one day, from the sold counts its POS syncs.
+
+	amount is added up at the price in force when each sale arrived, so a later price
+	change does not alter the sales of earlier days.
+	"""
+	branch = models.CharField(max_length=255)
+	sale_date = models.DateField()
+	product_id = models.IntegerField()
+	product_name = models.CharField(max_length=250, blank=True, default='')
+	quantity = models.DecimalField(max_digits=18, decimal_places=3, default=0)
+	amount = models.DecimalField(max_digits=20, decimal_places=4, default=0)
+	updated_at = models.DateTimeField()
+
+	class Meta:
+		ordering = ['-sale_date', 'branch', 'product_name']
+		constraints = [
+			models.UniqueConstraint(fields=['sale_date', 'branch', 'product_id'], name='uniq_daily_product_sale'),
+		]
+
+
 class ProductCatalog(models.Model):
 	branch = models.CharField(max_length=255, default='')
 	product_id = models.IntegerField()

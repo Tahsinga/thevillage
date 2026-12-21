@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>TheVillage | Branch settings</title>
   <style>
     :root { --ink:#182326; --muted:#6d7b7d; --line:#dbe3df; --paper:#f5f7f4; --white:#fff; --teal:#087f78; --teal-dark:#075d5a; --teal-soft:#e7f2ee; --coral:#d95f4d; --amber:#b7791f; --amber-soft:#fff4dc; --red:#a33229; --red-soft:#fde8e5; }
@@ -129,12 +129,13 @@
       td[data-label]::before { content:attr(data-label); display:block; margin-bottom:6px; color:var(--muted); font:700 10px Arial,sans-serif; letter-spacing:1px; text-transform:uppercase; }
     }
   </style>
+  {% include 'thevillage/_mobile_head.html' %}
 </head>
 <body>
 <div class="shell">
   <header>
     <div><p class="eyebrow">TheVillage operations</p><h1>Branch settings</h1></div>
-    <nav class="nav" aria-label="Main navigation"><a class="nav-link" href="/stock/">Main stock</a><a class="nav-link" href="/stock/product-matrix/">Branch stock matrix</a><a class="nav-link" href="/stock/movements/history/">Product movements</a><a class="nav-link" href="/products/deleted/">Deleted products</a><a class="nav-link" href="/">Sale control</a><a class="nav-link" href="/stock/settings/" aria-current="page">Settings</a><form method="post" action="/logout/" class="logout-form">{% csrf_token %}<button type="submit" class="logout-button">Sign out</button></form></nav>
+    <nav class="nav" aria-label="Main navigation"><a class="nav-link" href="/sales/">Daily sales</a><a class="nav-link" href="/stock/">Main stock</a><a class="nav-link" href="/stock/product-matrix/">Branch stock matrix</a><a class="nav-link" href="/stock/movements/history/">Product movements</a><a class="nav-link" href="/products/deleted/">Deleted products</a><a class="nav-link" href="/">Sale control</a><a class="nav-link" href="/stock/settings/" aria-current="page">Settings</a><form method="post" action="/logout/" class="logout-form">{% csrf_token %}<button type="submit" class="logout-button">Sign out</button></form></nav>
   </header>
   <main>
     <p class="intro">Choose which branches you work with on Main stock, and which branches keep their products to themselves. Changes save as soon as you flip a switch.</p>
@@ -391,5 +392,6 @@
   setInterval(load, 20000);
 </script>
 {% include 'thevillage/_bandwidth_meter.html' %}
+{% include 'thevillage/_mobile_nav.html' %}
 </body>
 </html>

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>TheVillage | Sale Control</title>
   <style>
     :root { --ink:#182326; --muted:#6d7b7d; --line:#dbe3df; --paper:#f5f7f4; --white:#fff; --teal:#087f78; --teal-dark:#075d5a; --coral:#d95f4d; --gold:#d39b32; }
@@ -102,12 +102,13 @@
     @media (max-width:420px) { .schedule-dialog-inner { padding:14px; } .schedule-branch-row { grid-template-columns:20px minmax(0,1fr) 120px; gap:8px; padding:7px; } .schedule-dialog-actions button { flex:1; } }
     @media (max-width:760px) { header { display:block; padding-top:28px; } .live { gap:5px; margin-top:20px; font-size:9px; letter-spacing:.5px; } .history-link, .logout-button { font-size:9px; letter-spacing:.5px; } main { padding:0 16px 36px; } .workspace { grid-template-columns:1fr; } .panel, .workspace > .panel { padding:16px; } .report-panel { margin-top:14px; padding-top:14px; } .report-panel, .queue { grid-column:auto; grid-row:auto; } form { grid-template-columns:1fr; } .wide { grid-column:auto; } button { grid-column:auto; } }
   </style>
+  {% include 'thevillage/_mobile_head.html' %}
 </head>
 <body>
 <div class="shell">
   <header>
     <div><p class="eyebrow">TheVillage operations</p><h1>Sale control</h1></div>
-    <div class="live"><a class="history-link" href="/stock/">Main stock</a><a class="history-link" href="/history/">Cancellation history</a>{% if user.is_superuser %}<a class="history-link" href="/users/">User accounts</a>{% endif %}<form method="post" action="/logout/" class="logout-form">{% csrf_token %}<button type="submit" class="logout-button">Sign out</button></form><i class="dot"></i> Gateway online</div>
+    <div class="live"><a class="history-link" href="/sales/">Daily sales</a><a class="history-link" href="/stock/">Main stock</a><a class="history-link" href="/history/">Cancellation history</a>{% if user.is_superuser %}<a class="history-link" href="/users/">User accounts</a>{% endif %}<form method="post" action="/logout/" class="logout-form">{% csrf_token %}<button type="submit" class="logout-button">Sign out</button></form><i class="dot"></i> Gateway online</div>
   </header>
   <main>
     <section class="stats" aria-label="Queue status">
@@ -352,5 +353,6 @@
   refreshQueue(); refreshBranches(); setInterval(refreshQueue, 8000); setInterval(refreshBranches, 5000);
 </script>
 {% include 'thevillage/_bandwidth_meter.html' %}
+{% include 'thevillage/_mobile_nav.html' %}
 </body>
 </html>

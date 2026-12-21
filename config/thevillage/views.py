@@ -25,7 +25,7 @@ from django.utils.dateparse import parse_date, parse_datetime, parse_time
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.gzip import gzip_page
 
-from .models import BranchHeartbeat, BranchProductRemoval, BranchVisibility, DeletedProductSighting, DeletionRecord, InvoiceReprintRequest, MainStockBalance, ProductCatalog, ProductDeletionRequest, ProductIdCounter, ProductRename, ProductRenameBranch, RenameIgnoredBranch, SalesReportRequest, SalesReportSchedule, StockMovement, StockTransfer
+from .models import BranchHeartbeat, BranchProductRemoval, BranchVisibility, DailyProductSale, DeletedProductSighting, DeletionRecord, InvoiceReprintRequest, MainStockBalance, ProductCatalog, ProductDeletionRequest, ProductIdCounter, ProductRename, ProductRenameBranch, RenameIgnoredBranch, SalesReportRequest, SalesReportSchedule, StockMovement, StockTransfer
 from .state_store import sync_users_to_state
 from .branch_restore import MAIN_FALLBACK_SQL, build_restore_script
 
@@ -2871,6 +2871,158 @@ def record_branch_sales(request):
     return JsonResponse({'status': 'ok', 'movement_id': movement.id})
 
 
+def record_daily_sales(branch, sale_date, snapshots, now):
+    """Keep each product's sales for the day in step with the POS's sold count for that day.
+
+    The POS sends the day's running total, so only the difference is valued: more units at
+    the current price, and fewer (a cancelled sale) at the day's average price so far.
+    """
+    reported = {item['product_id']: item for item in snapshots if item['pos_day_sold'] is not None}
+    if not reported:
+        return
+    saved = {
+        row.product_id: row
+        for row in DailyProductSale.objects.select_for_update().filter(
+            branch=branch, sale_date=sale_date, product_id__in=list(reported),
+        )
+    }
+    changed = []
+    for product_id, item in reported.items():
+        row = saved.get(product_id)
+        quantity = item['pos_day_sold']
+        if row is None:
+            if not quantity:
+                continue
+            row = DailyProductSale(branch=branch, sale_date=sale_date, product_id=product_id)
+        price = item['selling_price']
+        if not settings.SALES_PRICES_INCLUDE_TAX:
+            price *= 1 + (item['tax_rate'] or Decimal('0')) / 100
+        if quantity == row.quantity and (row.amount or not price):
+            continue
+        if not row.amount:
+            # Nothing valued yet: a new row, or the product had no price until now.
+            amount = quantity * price
+        elif quantity > row.quantity:
+            amount = row.amount + (quantity - row.quantity) * price
+        else:
+            amount = row.amount * quantity / row.quantity
+        row.product_name = item['product_name'][:250]
+        row.quantity = quantity
+        row.amount = amount.quantize(Decimal('0.0001'), rounding=ROUND_HALF_UP)
+        row.updated_at = now
+        changed.append(row)
+    if changed:
+        DailyProductSale.objects.bulk_create(
+            changed,
+            update_conflicts=True,
+            update_fields=['product_name', 'quantity', 'amount', 'updated_at'],
+            unique_fields=['sale_date', 'branch', 'product_id'],
+            batch_size=500,
+        )
+
+
+def shop_today():
+    """Today's date at the shops, not in UTC."""
+    try:
+        zone = ZoneInfo(getattr(settings, 'WHATSAPP_STOCK_TIME_ZONE', '') or 'Africa/Harare')
+    except (ZoneInfoNotFoundError, ValueError):
+        zone = ZoneInfo('UTC')
+    return timezone.now().astimezone(zone).date()
+
+
+@login_required(login_url='/login/')
+def daily_sales_page(request):
+    """Sales for one day (today unless another date is picked), by branch and product."""
+    response = render(request, 'thevillage/daily_sales.html', {'today': shop_today().isoformat()})
+    response['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+    return response
+
+
+@login_required(login_url='/login/')
+def daily_sales_api(request):
+    if request.method != 'GET':
+        return JsonResponse({'status': 'error', 'message': 'Use GET method'}, status=405)
+    today = shop_today()
+    date_value = request.GET.get('date', '').strip()
+    try:
+        day = parse_date(date_value) if date_value else today
+    except ValueError:
+        day = None
+    if day is None or day.year < 2000:
+        return JsonResponse({'status': 'error', 'message': 'Choose a valid date.'}, status=400)
+    branch = request.GET.get('branch', '').strip()
+
+    def money(value):
+        return str((value or Decimal('0')).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP))
+
+    def units(value):
+        return format((value or Decimal('0')).quantize(Decimal('0.001')).normalize(), 'f')
+
+    # Every branch, so one with nothing for the day shows as such instead of going missing.
+    hidden = hidden_main_stock_branches()
+    branches = {
+        name.lower(): {'branch': name, 'amount': Decimal('0'), 'quantity': Decimal('0'), 'updated_at': None}
+        for name in known_branch_names()
+        if name.lower() not in hidden and name.lower() not in {'main', 'unknown'}
+    }
+    products = {}
+    for row in DailyProductSale.objects.filter(sale_date=day, quantity__gt=0):
+        key = row.branch.strip().lower()
+        entry = branches.setdefault(key, {
+            'branch': row.branch.strip(), 'amount': Decimal('0'), 'quantity': Decimal('0'), 'updated_at': None,
+        })
+        entry['amount'] += row.amount
+        entry['quantity'] += row.quantity
+        entry['updated_at'] = max(filter(None, (entry['updated_at'], row.updated_at)))
+        if branch and key != branch.lower():
+            continue
+        # The same number can be another product at a branch that keeps its own products.
+        product = products.setdefault((row.product_id, row.product_name.casefold()), {
+            'product_id': row.product_id, 'product_name': row.product_name,
+            'amount': Decimal('0'), 'quantity': Decimal('0'),
+        })
+        product['amount'] += row.amount
+        product['quantity'] += row.quantity
+
+    week_start = day - timedelta(days=6)
+    week_rows = DailyProductSale.objects.filter(sale_date__gte=week_start, sale_date__lte=day)
+    if branch:
+        week_rows = week_rows.filter(branch__iexact=branch)
+    week = {
+        row['sale_date']: row['total']
+        for row in week_rows.order_by().values('sale_date').annotate(total=Sum('amount'))
+    }
+    product_rows = sorted(products.values(), key=lambda item: (-item['amount'], -item['quantity'], item['product_name']))
+    updates = [item['updated_at'] for item in branches.values() if item['updated_at']]
+    return JsonResponse({
+        'status': 'ok',
+        'date': day.isoformat(),
+        'today': today.isoformat(),
+        'branch': branch,
+        'amount': money(sum((item['amount'] for item in product_rows), Decimal('0'))),
+        'quantity': units(sum((item['quantity'] for item in product_rows), Decimal('0'))),
+        'product_count': len(product_rows),
+        'no_price_count': sum(1 for item in product_rows if not item['amount']),
+        'previous_amount': money(week.get(day - timedelta(days=1))),
+        'updated_at': max(updates).isoformat() if updates else None,
+        'week': [
+            {'date': date.isoformat(), 'amount': money(week.get(date))}
+            for date in (week_start + timedelta(days=offset) for offset in range(7))
+        ],
+        'branches': [
+            {
+                'branch': item['branch'], 'amount': money(item['amount']), 'quantity': units(item['quantity']),
+                'updated_at': item['updated_at'].isoformat() if item['updated_at'] else None,
+            }
+            for item in sorted(branches.values(), key=lambda item: (-item['amount'], item['branch'].lower()))
+        ],
+        'products': [
+            {**item, 'amount': money(item['amount']), 'quantity': units(item['quantity'])}
+            for item in product_rows
+        ],
+    })
+
+
 @csrf_exempt
 def publish_branch_stock_snapshot(request):
     if request.method != 'POST':
@@ -2906,7 +3058,12 @@ def publish_branch_stock_snapshot(request):
                 selling_price = Decimal(str(item.get('selling_price', 0) or 0))
                 if product_id <= 0 or not product_name or not selling_price.is_finite():
                     raise ValueError
+                pos_day_sold = None
+                if sold_quantity is not None:
+                    # Unrounded, so weighed items (1.35 kg) are valued correctly.
+                    pos_day_sold = abs(Decimal(str(item.get('sold_quantity') or 0))).quantize(Decimal('0.001'), rounding=ROUND_HALF_UP)
                 snapshot = {
+                    'pos_day_sold': pos_day_sold,
                     'product_id': product_id,
                     'product_name': product_name,
                     'product_code': str(item.get('product_code', '')).strip(),
@@ -2938,6 +3095,7 @@ def publish_branch_stock_snapshot(request):
     snapshots = list({snapshot['product_id']: snapshot for snapshot in snapshots}.values())
     snapshot_ids = [snapshot['product_id'] for snapshot in snapshots]
     with transaction.atomic():
+        record_daily_sales(branch, movement_date, snapshots, now)
         deleted_product_ids = set(deleted_at_branch(branch).filter(
             product_id__in=snapshot_ids,
         ).values_list('product_id', flat=True))

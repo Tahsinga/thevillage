@@ -30,6 +30,10 @@ DEBUG = os.environ.get('DEBUG', 'False') == 'True'
 WHATSAPP_STOCK_API_TOKEN = os.environ.get('WHATSAPP_STOCK_API_TOKEN', '')
 WHATSAPP_STOCK_TIME_ZONE = os.environ.get('WHATSAPP_STOCK_TIME_ZONE', 'Africa/Harare')
 
+# Daily sales = units sold x selling price. Set to False when Quantum adds tax on top of the
+# product's selling price at the till (PricesAreAfterTax off), so the tax is added here too.
+SALES_PRICES_INCLUDE_TAX = os.environ.get('SALES_PRICES_INCLUDE_TAX', 'True') == 'True'
+
 if DEBUG:
     ALLOWED_HOSTS = ['*']
 else:

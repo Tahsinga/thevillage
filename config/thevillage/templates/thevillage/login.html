@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>TheVillage | Sign in</title>
   <style>
     :root { --ink:#182326; --muted:#6d7b7d; --line:#dbe3df; --paper:#f5f7f4; --white:#fff; --teal:#087f78; --teal-dark:#075d5a; --coral:#d95f4d; }
@@ -26,8 +26,9 @@
     button:hover { background:#bd4e3e; }
     .error { margin:0 0 16px; color:#a53b2e; font:14px Arial,sans-serif; }
   </style>
+  {% include 'thevillage/_mobile_head.html' %}
 </head>
-<body>
+<body class="tv-login">
   <main class="panel">
     <p class="eyebrow">TheVillage operations</p>
     <h1>Sign in</h1>

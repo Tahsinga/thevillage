@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>TheVillage | Stock transfer history</title>
   <style>
     :root { --ink:#182326; --muted:#6d7b7d; --line:#dbe3df; --paper:#f5f7f4; --white:#fff; --teal:#087f78; --teal-dark:#075d5a; --coral:#d95f4d; }
@@ -44,6 +44,7 @@
     @media (max-width:900px) { .filters { grid-template-columns:repeat(2,minmax(0,1fr)); } }
     @media (max-width:600px) { header { margin-top:14px; padding:18px 14px 14px; } main { padding:14px 12px 30px; } .panel { padding:14px; } .filters { grid-template-columns:1fr; } }
   </style>
+  {% include 'thevillage/_mobile_head.html' %}
 </head>
 <body>
   <header>
@@ -251,5 +252,6 @@
     endInput.value = formatLocalInput(now);
     loadTransfers();
   </script>
+{% include 'thevillage/_mobile_nav.html' %}
 </body>
 </html>

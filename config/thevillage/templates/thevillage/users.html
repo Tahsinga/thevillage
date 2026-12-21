@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>TheVillage | User accounts</title>
   <style>
     :root { --ink:#182326; --muted:#6d7b7d; --line:#dbe3df; --paper:#f5f7f4; --white:#fff; --teal:#087f78; --teal-dark:#075d5a; --coral:#d95f4d; --danger:#a53b2e; }
@@ -42,10 +42,11 @@
     .error { margin:0 0 20px; color:#a53b2e; font:14px Arial,sans-serif; }
     @media (max-width:760px) { header { display:block; padding-top:28px; } .header-actions { margin-top:20px; } main { padding-left:16px; padding-right:16px; } .grid { grid-template-columns:1fr; } .user { display:block; } .user-actions { justify-content:flex-start; margin-top:12px; } }
   </style>
+  {% include 'thevillage/_mobile_head.html' %}
 </head>
 <body>
 <div class="shell">
-  <header><div><p class="eyebrow">TheVillage administration</p><h1>User accounts</h1></div><div class="header-actions"><a href="/">Back to sale control</a><form method="post" action="/logout/" class="logout-form">{% csrf_token %}<button type="submit" class="logout-button">Sign out</button></form></div></header>
+  <header><div><p class="eyebrow">TheVillage administration</p><h1>User accounts</h1></div><div class="header-actions"><a href="/sales/">Daily sales</a><a href="/">Back to sale control</a><form method="post" action="/logout/" class="logout-form">{% csrf_token %}<button type="submit" class="logout-button">Sign out</button></form></div></header>
   <main>
     {% if message %}<p class="notice">{{ message }}</p>{% endif %}
     {% if error %}<p class="error">{{ error }}</p>{% endif %}
@@ -94,5 +95,6 @@
   document.querySelectorAll('.password-toggle').forEach(button => button.addEventListener('click', () => { const form = button.closest('.user').querySelector('.password-form'); form.classList.toggle('open'); button.textContent = form.classList.contains('open') ? 'Close password form' : 'Change password'; }));
 </script>
 {% include 'thevillage/_bandwidth_meter.html' %}
+{% include 'thevillage/_mobile_nav.html' %}
 </body>
 </html>

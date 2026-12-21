@@ -3,7 +3,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>TheVillage | Bandwidth</title>
   <style>
     :root { --ink:#182326; --muted:#6d7b7d; --line:#dbe3df; --paper:#f5f7f4; --white:#fff; --teal:#087f78; --teal-dark:#075d5a; }
@@ -35,12 +35,13 @@
     .note { max-width:700px; margin:18px 0; color:var(--muted); font:14px/1.6 Arial,sans-serif; }
     @media (max-width:600px) { header { display:block; padding:28px 16px 24px; } h1 { font-size:38px; } header a { display:inline-block; margin-top:18px; } main { padding:0 16px 36px; } .summary { grid-template-columns:1fr; } .metric + .metric { border-top:1px solid var(--line); border-left:0; } .metric strong { font-size:32px; } .month-heading { align-items:start; padding:16px; } .month-heading h2 { font-size:21px; } .month-total strong { font-size:20px; } th, td { padding:11px 12px; } }
   </style>
+  {% include 'thevillage/_mobile_head.html' %}
 </head>
 <body>
 <div class="shell">
   <header>
     <div><p class="eyebrow">TheVillage operations</p><h1>Bandwidth</h1></div>
-    <a href="/">Back to sale control</a>
+    <a href="/sales/">Daily sales</a><a href="/">Back to sale control</a>
   </header>
   <main>
     <section id="bandwidth-details" class="summary" aria-label="Today's API bandwidth">
@@ -63,5 +64,6 @@
   </main>
 </div>
 <script src="{% static 'thevillage/bandwidth.js' %}" defer></script>
+{% include 'thevillage/_mobile_nav.html' %}
 </body>
 </html>

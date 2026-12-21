@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>TheVillage | Daily sales</title>
+  <style>
+    :root { --ink:#182326; --muted:#5d6b6d; --line:#dbe3df; --paper:#f5f7f4; --teal:#087f78; --teal-dark:#075d5a; --teal-soft:#a9d3cb; }
+    * { box-sizing:border-box; }
+    [hidden] { display:none !important; }
+    body { margin:0; color:var(--ink); background:var(--paper); font:15px/1.45 Arial,sans-serif; }
+    .shell { min-height:100vh; background:linear-gradient(135deg, #f8faf7 0, #edf3ef 100%); }
+    header { display:flex; align-items:center; justify-content:space-between; gap:24px; max-width:1120px; margin:auto; padding:64px 28px 22px; }
+    h1 { margin:0; font:500 32px/1.1 Georgia,serif; white-space:nowrap; }
+    .nav { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:4px 18px; }
+    .nav a, .nav button { min-height:0; padding:6px 0; color:var(--teal-dark); background:none; border:0; cursor:pointer; font:700 13px Arial,sans-serif; text-decoration:none; }
+    .nav [aria-current] { box-shadow:inset 0 -2px 0 var(--teal); }
+    .nav form { margin:0; }
+    main { max-width:1120px; margin:auto; padding:0 28px 48px; }
+    .day { display:grid; grid-template-columns:48px minmax(0, 320px) 48px auto; gap:8px; justify-content:start; margin-bottom:14px; }
+    .day button { height:48px; padding:0 16px; color:var(--teal-dark); background:#fff; border:1px solid #cbd7d2; border-radius:8px; cursor:pointer; font:700 14px Arial,sans-serif; }
+    .day button:disabled { color:#a3afac; background:#f3f6f4; cursor:default; }
+    .day .step { padding:0; font-size:24px; line-height:1; }
+    .day input { width:100%; height:48px; padding:0 12px; color:var(--ink); background:#fff; border:1px solid #cbd7d2; border-radius:8px; font:600 16px Arial,sans-serif; }
+    :is(button, input, a):focus-visible { outline:3px solid #7cc4ba; outline-offset:1px; }
+    .grid { display:grid; grid-template-columns:minmax(0, 5fr) minmax(0, 7fr); gap:14px; align-items:start; }
+    .stack { display:grid; gap:14px; }
+    .card { padding:18px; background:#fff; border:1px solid var(--line); border-radius:10px; }
+    .hero { color:#fff; background:var(--teal-dark); border-color:var(--teal-dark); }
+    .hero-label { margin:0; color:#d3e8e3; font-size:14px; }
+    .hero-value { margin:4px 0 6px; font:500 46px/1.05 Georgia,serif; overflow-wrap:anywhere; }
+    .hero-note { margin:0; color:#d3e8e3; font-size:14px; }
+    .hero-note strong { color:#fff; }
+    .hero dl { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:16px 0 0; padding-top:14px; border-top:1px solid rgba(255,255,255,.2); }
+    .hero dt { color:#d3e8e3; font-size:13px; }
+    .hero dd { margin:2px 0 0; font:500 22px Georgia,serif; }
+    h2 { margin:0 0 12px; font:500 20px/1.2 Georgia,serif; }
+    .week { display:grid; grid-template-columns:repeat(7, minmax(0, 1fr)); gap:2px; }
+    .week button { display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:5px; height:172px; min-width:0; padding:4px 0; color:var(--muted); background:none; border:0; border-radius:8px; cursor:pointer; font:13px/1.2 Arial,sans-serif; }
+    .week button:hover { background:#f1f7f4; }
+    .week .value { font-size:12px; font-variant-numeric:tabular-nums; white-space:nowrap; }
+    .week .bar { width:min(24px, 70%); min-height:2px; background:var(--teal-soft); border-radius:4px 4px 0 0; }
+    .week [aria-pressed=true] { color:var(--ink); font-weight:700; }
+    .week [aria-pressed=true] .bar { background:var(--teal); }
+    .branch { display:grid; grid-template-columns:minmax(0, 1fr) auto; gap:2px 12px; width:100%; min-height:58px; margin:0; padding:10px 12px; color:var(--ink); background:none; border:0; border-top:1px solid var(--line); cursor:pointer; text-align:left; font:15px/1.35 Arial,sans-serif; }
+    .branch:first-child { border-top:0; }
+    .branch:hover { background:#f6faf8; }
+    .branch[aria-pressed=true] { background:#e1f0eb; box-shadow:inset 4px 0 0 var(--teal); }
+    .branch strong { font-weight:600; overflow-wrap:anywhere; }
+    .money { font-weight:700; font-variant-numeric:tabular-nums; text-align:right; white-space:nowrap; }
+    small { color:var(--muted); font-size:13px; }
+    .branch small:last-child { text-align:right; }
+    .search { width:100%; height:46px; margin-bottom:6px; padding:0 14px; color:var(--ink); background:#fbfcfa; border:1px solid #cbd7d2; border-radius:8px; font:16px Arial,sans-serif; }
+    .products { margin:0; padding:0; list-style:none; }
+    .products li { display:grid; grid-template-columns:minmax(0, 1fr) auto; gap:2px 14px; padding:11px 2px; border-top:1px solid var(--line); }
+    .products li:first-child { border-top:0; }
+    .products .name { overflow-wrap:anywhere; }
+    .more { width:100%; height:46px; margin-top:8px; color:var(--teal-dark); background:#e1f0eb; border:0; border-radius:8px; cursor:pointer; font:700 14px Arial,sans-serif; }
+    .empty { margin:0; color:var(--muted); }
+    .alert { margin:0 0 14px; padding:12px 14px; color:#7c2a1c; background:#fbe9e6; border-radius:8px; }
+    .warn { margin:0 0 10px; padding:10px 12px; color:#6f4a00; background:#fdf3d8; border-radius:8px; font-size:14px; }
+    .note { margin:16px 2px 0; color:var(--muted); font-size:13px; }
+    .loading { opacity:.55; transition:opacity .15s; }
+    @media (max-width:760px) {
+      .day { grid-template-columns:48px minmax(0, 1fr) 48px; margin-bottom:12px; }
+      .day #today-button { grid-column:1/-1; }
+      .grid { grid-template-columns:minmax(0, 1fr); gap:12px; }
+      .stack { gap:12px; }
+      .card { padding:16px; }
+      .branches-card { padding:16px 4px 4px; }
+      .branches-card h2 { padding:0 12px; }
+    }
+  </style>
+  {% include 'thevillage/_mobile_head.html' %}
+</head>
+<body>
+<div class="shell">
+  <header>
+    <h1>Daily sales</h1>
+    <nav class="nav" aria-label="Main navigation"><a href="/sales/" aria-current="page">Daily sales</a><a href="/stock/">Main stock</a><a href="/stock/product-matrix/">Branch stock matrix</a><a href="/stock/movements/history/">Product movements</a><a href="/">Sale control</a><a href="/history/">Cancellation history</a><form method="post" action="/logout/">{% csrf_token %}<button type="submit">Sign out</button></form></nav>
+  </header>
+  <main data-today="{{ today }}">
+    <div class="day">
+      <button class="step" id="previous-day" type="button" aria-label="Previous day">&#8249;</button>
+      <input id="sales-date" type="date" value="{{ today }}" max="{{ today }}" aria-label="Sales date">
+      <button class="step" id="next-day" type="button" aria-label="Next day" disabled>&#8250;</button>
+      <button id="today-button" type="button" hidden>Back to today</button>
+    </div>
+    <p class="alert" id="sales-error" role="alert" hidden></p>
+    <div class="grid" id="sales" aria-busy="true">
+      <div class="stack">
+        <section class="card hero" aria-live="polite">
+          <p class="hero-label" id="hero-label">Loading sales...</p>
+          <p class="hero-value" id="hero-value">&ndash;</p>
+          <p class="hero-note" id="hero-note"></p>
+          <dl><div><dt>Units sold</dt><dd id="units">&ndash;</dd></div><div><dt>Different products</dt><dd id="product-count">&ndash;</dd></div></dl>
+        </section>
+        <section class="card">
+          <h2 id="week-title">Last 7 days</h2>
+          <div class="week" id="week"></div>
+        </section>
+      </div>
+      <div class="stack">
+        <section class="card branches-card">
+          <h2>Branches</h2>
+          <div id="branches"></div>
+        </section>
+        <section class="card">
+          <h2 id="products-title">Products sold</h2>
+          <p class="warn" id="no-price" hidden></p>
+          <input class="search" id="product-search" type="search" placeholder="Find a product" aria-label="Find a product" autocomplete="off">
+          <ul class="products" id="products"></ul>
+          <button class="more" id="show-all" type="button" hidden></button>
+        </section>
+      </div>
+    </div>
+    <p class="note">Sales are units sold multiplied by the selling price. Till discounts are not taken off, so the total can differ a little from the printed end-of-day report.</p>
+  </main>
+</div>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const PAGE = 30;
+  const params = new URLSearchParams(location.search);
+  const validDate = value => /^\d{4}-\d{2}-\d{2}$/.test(value || '') && !Number.isNaN(Date.parse(value));
+  let today = document.querySelector('main').dataset.today;
+  let day = validDate(params.get('date')) && params.get('date') <= today ? params.get('date') : today;
+  let branch = params.get('branch') || '';
+  let data = null;
+  let showAll = false;
+  let requestId = 0;
+
+  const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[char]));
+  const moneyFormat = new Intl.NumberFormat('en-US', {style:'currency', currency:'USD'});
+  const shortFormat = new Intl.NumberFormat('en-US', {notation:'compact', maximumFractionDigits:1});
+  const money = value => moneyFormat.format(Number(value));
+  const count = value => Number(value).toLocaleString('en-US', {maximumFractionDigits:3});
+  const asDate = value => new Date(`${value}T00:00:00Z`);
+  const format = (value, options) => new Intl.DateTimeFormat('en-GB', {...options, timeZone:'UTC'}).format(asDate(value));
+  const addDays = (value, days) => { const date = asDate(value); date.setUTCDate(date.getUTCDate() + days); return date.toISOString().slice(0, 10); };
+  const dayName = value => value === today ? 'today' : format(value, {weekday:'long', day:'numeric', month:'long', year:'numeric'});
+  const timeOf = value => {
+    const date = new Date(value);
+    const sameDay = date.toDateString() === new Date().toDateString();
+    return new Intl.DateTimeFormat('en-GB', sameDay ? {hour:'2-digit', minute:'2-digit'} : {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'}).format(date);
+  };
+
+  function syncControls() {
+    $('sales-date').value = day;
+    $('sales-date').max = today;
+    $('next-day').disabled = day >= today;
+    $('today-button').hidden = day === today;
+    const query = new URLSearchParams();
+    if (day !== today) query.set('date', day);
+    if (branch) query.set('branch', branch);
+    history.replaceState(null, '', query.toString() ? `?${query}` : location.pathname);
+  }
+
+  function renderProducts() {
+    const search = $('product-search').value.trim().toLowerCase();
+    const matches = data.products.filter(item => `${item.product_name} ${item.product_id}`.toLowerCase().includes(search));
+    const shown = showAll ? matches : matches.slice(0, PAGE);
+    $('products').innerHTML = shown.length
+      ? shown.map(item => `<li><span class="name">${escape(item.product_name)}</span><span class="money">${money(item.amount)}</span><small>${count(item.quantity)} sold</small></li>`).join('')
+      : `<li><span class="empty">${data.products.length ? 'No products match your search.' : 'No sales received for this day.'}</span></li>`;
+    $('show-all').hidden = matches.length <= shown.length;
+    $('show-all').textContent = `Show all ${matches.length.toLocaleString()} products`;
+  }
+
+  function render() {
+    const amount = Number(data.amount);
+    const before = Number(data.previous_amount);
+    const isToday = data.date === today;
+    const beforeName = isToday ? 'yesterday' : 'the day before';
+    const difference = amount - before;
+    $('hero-label').textContent = `${branch || 'All branches'}, ${dayName(data.date)}`;
+    $('hero-value').textContent = money(amount);
+    $('hero-note').innerHTML = !before ? `No sales received for ${beforeName}`
+      : Math.abs(difference) < .005 ? `Same as ${beforeName}`
+      : `<strong>${money(Math.abs(difference))} ${difference > 0 ? 'more' : 'less'}</strong> than ${isToday ? 'all of yesterday' : beforeName}`;
+    $('units').textContent = count(data.quantity);
+    $('product-count').textContent = count(data.product_count);
+
+    $('week-title').textContent = isToday ? 'Last 7 days' : `7 days to ${format(data.date, {day:'numeric', month:'short'})}`;
+    const highest = Math.max(1, ...data.week.map(item => Number(item.amount)));
+    $('week').innerHTML = data.week.map(item => {
+      const label = `${format(item.date, {weekday:'long', day:'numeric', month:'long'})}: ${money(item.amount)}`;
+      return `<button type="button" data-day="${item.date}" aria-pressed="${item.date === data.date}" aria-label="${label}" title="${label}"><span class="value">${shortFormat.format(Number(item.amount))}</span><span class="bar" style="height:${Number(item.amount) / highest * 104}px"></span><span>${format(item.date, {weekday:'short'})}<br>${format(item.date, {day:'numeric'})}</span></button>`;
+    }).join('');
+
+    const all = data.branches.reduce((sum, item) => ({amount:sum.amount + Number(item.amount), quantity:sum.quantity + Number(item.quantity)}), {amount:0, quantity:0});
+    const row = (name, title, item, detail) => `<button type="button" class="branch" data-branch="${escape(name)}" aria-pressed="${name.toLowerCase() === branch.toLowerCase()}"><strong>${escape(title)}</strong><span class="money">${money(item.amount)}</span><small>${detail}</small><small>${count(item.quantity)} units</small></button>`;
+    $('branches').innerHTML = data.branches.length
+      ? row('', 'All branches', all, 'Total') + data.branches.map(item => row(item.branch, item.branch, item, item.updated_at ? `Updated ${timeOf(item.updated_at)}` : 'No sales received')).join('')
+      : '<p class="empty" style="padding:0 12px 14px">No branch has connected yet. Sales appear here once a branch PC starts syncing.</p>';
+
+    const one = data.no_price_count === 1;
+    $('products-title').textContent = branch ? `Products sold at ${branch}` : 'Products sold';
+    $('no-price').hidden = !data.no_price_count;
+    $('no-price').textContent = `${data.no_price_count} product${one ? ' has' : 's have'} no selling price, so ${one ? 'its' : 'their'} sales count as ${money(0)}.`;
+    renderProducts();
+  }
+
+  function showError() {
+    $('sales-error').textContent = 'Could not load the sales. Check your internet connection and try again.';
+    $('sales-error').hidden = false;
+    data = null;
+    $('hero-label').textContent = 'Sales not loaded';
+    ['hero-value', 'units', 'product-count'].forEach(id => { $(id).textContent = '–'; });
+    ['hero-note', 'week', 'branches', 'products'].forEach(id => { $(id).innerHTML = ''; });
+    $('no-price').hidden = true;
+    $('show-all').hidden = true;
+  }
+
+  async function load({quiet = false} = {}) {
+    const id = ++requestId;
+    syncControls();
+    if (!quiet) $('sales').classList.add('loading');
+    try {
+      const response = await fetch(`/api/sales/daily/?${new URLSearchParams({date:day, branch})}`, {cache:'no-store'});
+      if (response.redirected) { location.href = `/login/?next=${encodeURIComponent(location.pathname + location.search)}`; return; }
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.message);
+      if (id !== requestId) return;
+      if (result.today !== today) {
+        // Left open past midnight: keep following today.
+        const following = day === today;
+        today = result.today;
+        if (following) { day = today; await load({quiet:true}); return; }
+        syncControls();
+      }
+      data = result;
+      $('sales-error').hidden = true;
+      render();
+    } catch (error) {
+      // A failed background refresh keeps the figures already on screen.
+      if (id === requestId && !(quiet && data)) showError();
+    } finally {
+      if (id === requestId) { $('sales').classList.remove('loading'); $('sales').setAttribute('aria-busy', 'false'); }
+    }
+  }
+
+  function goTo(value) {
+    if (!validDate(value)) { syncControls(); return; }
+    day = value > today ? today : value;
+    showAll = false;
+    load();
+  }
+
+  $('sales-date').addEventListener('change', event => goTo(event.target.value));
+  $('previous-day').addEventListener('click', () => goTo(addDays(day, -1)));
+  $('next-day').addEventListener('click', () => goTo(addDays(day, 1)));
+  $('today-button').addEventListener('click', () => goTo(today));
+  $('week').addEventListener('click', event => { const button = event.target.closest('[data-day]'); if (button) goTo(button.dataset.day); });
+  $('branches').addEventListener('click', event => {
+    const button = event.target.closest('[data-branch]');
+    if (!button) return;
+    branch = button.dataset.branch;
+    showAll = false;
+    load();
+  });
+  $('product-search').addEventListener('input', () => { if (data) renderProducts(); });
+  $('show-all').addEventListener('click', () => { showAll = true; renderProducts(); });
+  // Today keeps changing while the page is open.
+  const refresh = () => { if (!document.hidden && day === today) load({quiet:true}); };
+  setInterval(refresh, 60000);
+  document.addEventListener('visibilitychange', refresh);
+  load();
+})();
+</script>
+{% include 'thevillage/_mobile_nav.html' %}
+{% include 'thevillage/_bandwidth_meter.html' %}
+</body>
+</html>

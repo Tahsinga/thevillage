@@ -7,7 +7,7 @@ namespace POSViewer;
 
 public sealed class ConnectionSettings
 {
-    public const string DefaultApiBaseUrl = "https://thevillage.167-86-111-15.sslip.io";
+    public const string DefaultApiBaseUrl = "https://thevillage.77-216-200-15.sslip.io";
 
     public string Server { get; set; } = "";
     public string Database { get; set; } = "";
