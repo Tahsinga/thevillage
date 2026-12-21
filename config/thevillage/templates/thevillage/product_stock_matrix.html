@@ -1,0 +1,454 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TheVillage | Branch stock matrix</title>
+  <style>
+    :root { --ink:#182326; --muted:#6d7b7d; --line:#dbe3df; --paper:#f5f7f4; --white:#fff; --teal:#087f78; --teal-dark:#075d5a; --coral:#d95f4d; }
+    * { box-sizing:border-box; }
+    body { margin:0; color:var(--ink); background:var(--paper); font-family:Georgia,'Times New Roman',serif; }
+    .shell { min-height:100vh; background:radial-gradient(circle at 90% 0,#dceee7 0,transparent 34%),linear-gradient(135deg,#f8faf7 0,#edf3ef 100%); }
+    header { display:flex; justify-content:space-between; align-items:center; gap:24px; max-width:1416px; margin:42px auto 0; padding:26px 28px 20px; border-bottom:1px solid rgba(201,221,213,.8); }
+    .page-title { flex-shrink:0; }
+    .eyebrow { margin:0 0 7px; color:var(--teal); font:700 10px/1.2 Arial,sans-serif; letter-spacing:1.5px; text-transform:uppercase; }
+    h1 { margin:0; font-size:36px; line-height:1; font-weight:500; white-space:nowrap; }
+    .nav { display:flex; align-items:center; gap:3px; flex-wrap:wrap; justify-content:flex-end; padding:5px; background:rgba(231,242,238,.86); border:1px solid #d6e6e0; border-radius:7px; }
+    .nav-link { padding:9px 10px; color:var(--teal-dark); border-radius:4px; font:700 10px Arial,sans-serif; text-decoration:none; text-transform:uppercase; white-space:nowrap; }
+    .nav-link[aria-current="page"] { color:#fff; background:var(--teal); }
+    .nav-link:not([aria-current="page"]):hover { color:var(--coral); background:#fff; }
+    .logout-form { display:inline; margin:0; }
+    .logout-button { padding:9px 10px; color:#9c352b; background:transparent; border:0; border-left:1px solid #c9ddd5; cursor:pointer; font:700 10px Arial,sans-serif; text-transform:uppercase; white-space:nowrap; }
+    main { max-width:1416px; margin:auto; padding:0 28px 54px; }
+    .intro { margin:0 0 22px; color:var(--muted); font:14px/1.5 Arial,sans-serif; }
+    .panel { padding:20px; background:var(--white); border:1px solid var(--line); box-shadow:0 12px 35px rgba(28,62,54,.06); }
+    .browser-heading { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:12px; }
+    h2 { margin:0; font-size:24px; font-weight:500; }
+    .toolbar { display:flex; align-items:center; flex-wrap:nowrap; gap:10px; }
+    .toolbar label { display:flex; flex:1 1 auto; flex-direction:row; align-items:center; min-width:0; gap:10px; color:#435153; font:700 10px Arial,sans-serif; letter-spacing:.8px; text-transform:uppercase; white-space:nowrap; }
+    .toolbar label input { flex:1 1 auto; width:auto; min-width:0; }
+    input, select { width:100%; height:40px; padding:9px 11px; color:var(--ink); background:#fbfcfa; border:1px solid #cbd7d2; border-radius:2px; outline:none; font:14px Arial,sans-serif; }
+    input:focus { border-color:var(--teal); box-shadow:0 0 0 3px #d9efeb; }
+    select:focus { border-color:var(--teal); box-shadow:0 0 0 3px #d9efeb; }
+    button { width:auto; margin:0; padding:11px 16px; color:#fff; background:var(--coral); border:0; border-radius:2px; cursor:pointer; font:700 11px Arial,sans-serif; letter-spacing:1px; text-transform:uppercase; }
+    button:hover { background:#bd4e3e; }
+    button:disabled { opacity:.6; cursor:wait; }
+    #status { flex:1 1 100%; min-height:18px; margin:0; color:var(--muted); font:12px Arial,sans-serif; }
+    #status.error { color:#a53b2e; }
+    .update-controls { display:flex; align-items:flex-end; flex-wrap:wrap; gap:10px; margin:0 0 12px; padding:12px; background:#f5f9f6; border:1px solid var(--line); }
+    .update-controls label { display:flex; flex:0 1 220px; flex-direction:column; gap:6px; color:#435153; font:700 10px Arial,sans-serif; letter-spacing:.8px; text-transform:uppercase; }
+    .update-summary { flex:1 1 220px; min-height:18px; margin:0; color:var(--muted); font:12px Arial,sans-serif; }
+    .update-message { flex:1 1 100%; min-height:18px; margin:0; color:var(--teal-dark); font:12px Arial,sans-serif; }
+    .update-message.error { color:#a53b2e; }
+    .clear-button { color:var(--teal-dark); background:#e6efea; }
+    .clear-button:hover { background:#d7e5dd; }
+    .table-wrap { width:100%; overflow-x:hidden; overflow-y:auto; border:1px solid var(--line); background:#fff; }
+    table { width:100%; table-layout:fixed; border-collapse:collapse; }
+    th, td { min-width:0; padding:7px 4px; border-right:1px solid #e3e9e5; border-bottom:1px solid #e3e9e5; overflow-wrap:anywhere; }
+    thead th { position:sticky; top:0; z-index:2; color:#fff; background:var(--teal-dark); text-align:center; font:700 9px/1.15 Arial,sans-serif; }
+    thead th:first-child { width:18%; background:var(--teal); text-align:left; }
+    tbody th { width:18%; color:var(--ink); background:#f7faf8; text-align:left; font:11px/1.2 Arial,sans-serif; font-weight:600; }
+    tbody td { color:var(--ink); text-align:center; font:11px/1.2 Arial,sans-serif; font-variant-numeric:tabular-nums; }
+    tbody tr:hover td, tbody tr:hover th { background:#f1f7f3; }
+    tbody tr.has-staged-update th[scope="row"] { color:#713800; background:#ffcc80; }
+    tbody tr.has-staged-update:hover th[scope="row"] { background:#ffb74d; }
+    .branch-name { display:block; }
+    .branch-state { display:block; margin-top:3px; color:#d6e7df; font:400 8px Arial,sans-serif; }
+    .empty { color:#8a9690; }
+    td.quantity[data-product-id] { cursor:pointer; }
+    td.quantity[data-product-id]:hover { color:var(--teal-dark); background:#e9f5ef; }
+    .cell-preview { display:block; margin-top:4px; color:var(--teal-dark); font:700 9px/1.25 Arial,sans-serif; }
+    .cell-editor { display:block; min-width:0; height:32px; margin-top:4px; padding:5px; text-align:center; font-size:12px; }
+    @media (max-width:760px) {
+      header { display:grid; gap:16px; margin-top:22px; padding:21px 14px 15px; }
+      h1 { font-size:32px; white-space:normal; }
+      .nav { justify-content:flex-start; gap:3px; }
+      .nav-link, .logout-button { font-size:9px; }
+      .nav-link, .logout-button { padding:9px 8px; }
+      main { padding:0 12px 32px; }
+      .intro { font-size:13px; }
+      .panel { padding:12px; }
+      .browser-heading { align-items:flex-start; flex-direction:column; }
+      .toolbar { width:100%; }
+      .toolbar label { flex-basis:auto; }
+      .toolbar button { min-height:40px; }
+      .update-controls { align-items:stretch; }
+      .update-controls label { flex-basis:100%; }
+      .update-controls button { flex:1 1 auto; min-height:40px; }
+      .table-wrap { max-height:calc(100vh - 330px); }
+      thead th:first-child, tbody th { width:24%; }
+      th, td { padding:6px 2px; }
+      thead th { font-size:7px; }
+      tbody th, tbody td { font-size:9px; }
+      .branch-state { font-size:7px; }
+    }
+  </style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div class="page-title"><p class="eyebrow">TheVillage operations</p><h1>Branch stock matrix</h1></div>
+    <nav class="nav" aria-label="Main navigation">
+      <a class="nav-link" href="/stock/">Main stock</a>
+      <a class="nav-link" href="/stock/product-matrix/" aria-current="page">Branch stock matrix</a>
+      <a class="nav-link" href="/stock/movement-adjustments/">Movement adjustments</a>
+      <a class="nav-link" href="/stock/movements/history/">Product movements</a>
+      <a class="nav-link" href="/products/deleted/">Deleted products</a>
+      <a class="nav-link" href="/products/renamed/">Renamed products</a>
+      <a class="nav-link" href="/">Sale control</a>
+      <a class="nav-link" href="/history/">Cancellation history</a>
+      {% if user.is_superuser %}<a class="nav-link" href="/users/">User accounts</a>{% endif %}
+      <form method="post" action="/logout/" class="logout-form">{% csrf_token %}<button class="logout-button" type="submit">Sign out</button></form>
+    </nav>
+  </header>
+  <main>
+    <p class="intro">Current product quantities for branches that are online. Select an update type before editing: stocktakes replace the count, while additions show current stock plus the amount entered.</p>
+    <section class="panel">
+      <div class="browser-heading">
+        <h2>Branch quantities</h2>
+        <div class="toolbar" aria-label="Stock matrix controls">
+          <label for="product-search">Search products
+            <input id="product-search" type="search" placeholder="Product name or ID">
+          </label>
+          <button id="refresh" type="button">Refresh</button>
+        </div>
+      </div>
+      <div class="update-controls" aria-label="Branch stock update controls">
+        <label for="update-mode">Update type
+          <select id="update-mode">
+            <option value="" selected>Select update type</option>
+            <option value="stocktake">Stocktake — replace current quantity</option>
+            <option value="add">Add stock — send more to branch</option>
+          </select>
+        </label>
+        <label for="update-reference">Reference
+          <input id="update-reference" type="text" maxlength="255" placeholder="Why is this stock take being done?">
+        </label>
+        <p id="update-summary" class="update-summary">Click a branch quantity to stage an update.</p>
+        <button id="clear-updates" class="clear-button" type="button" disabled>Clear staged edits</button>
+        <button id="submit-updates" type="button" disabled>Submit stock updates</button>
+        <p id="update-message" class="update-message" role="status" aria-live="polite"></p>
+      </div>
+      <p id="status" role="status" aria-live="polite">Loading branch stock...</p>
+      <div class="table-wrap">
+        <table id="matrix">
+          <thead><tr id="matrix-heading"><th scope="col">Product</th></tr></thead>
+          <tbody id="matrix-body"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</div>
+<script>
+  const statusElement = document.getElementById('status');
+  const heading = document.getElementById('matrix-heading');
+  const body = document.getElementById('matrix-body');
+  const search = document.getElementById('product-search');
+  const updateMode = document.getElementById('update-mode');
+  const updateSummary = document.getElementById('update-summary');
+  const updateMessage = document.getElementById('update-message');
+  const submitButton = document.getElementById('submit-updates');
+  const clearButton = document.getElementById('clear-updates');
+  let products = [];
+  let branches = [];
+  let matrixLoading = false;
+  let submittingUpdates = false;
+  let editingKey = '';
+  const stagedUpdates = new Map();
+
+  function draftKey(branchKey, productId) {
+    return `${branchKey}:${productId}`;
+  }
+
+  function formatPreview(current, mode, value) {
+    const entered = BigInt(value);
+    if (mode === 'stocktake') return `Replace ${current} with ${entered}`;
+    return `${current} + ${entered} = ${BigInt(current) + entered}`;
+  }
+
+  function updateDraftSummary() {
+    const stocktakes = [...stagedUpdates.values()].filter(update => update.mode === 'stocktake').length;
+    const additions = stagedUpdates.size - stocktakes;
+    updateSummary.textContent = stagedUpdates.size
+      ? `${stagedUpdates.size} staged: ${stocktakes} stocktake${stocktakes === 1 ? '' : 's'}, ${additions} stock addition${additions === 1 ? '' : 's'}.`
+      : updateMode.value
+        ? 'Click a branch quantity to stage an update.'
+        : 'Select an update type before editing stock.';
+    submitButton.disabled = submittingUpdates || stagedUpdates.size === 0 || !updateMode.value;
+    clearButton.disabled = submittingUpdates || stagedUpdates.size === 0;
+  }
+
+  function showCellValue(cell, current, update) {
+    cell.replaceChildren();
+    cell.textContent = current;
+    if (update) {
+      const preview = document.createElement('span');
+      preview.className = 'cell-preview';
+      preview.textContent = formatPreview(current, update.mode, update.quantity);
+      cell.append(preview);
+    }
+  }
+
+  function renderCellEditor(cell, current, branchKey, productId, update) {
+    cell.replaceChildren();
+    const input = document.createElement('input');
+    const mode = update ? update.mode : updateMode.value;
+    input.type = 'number';
+    input.min = mode === 'add' ? '1' : '0';
+    input.step = '1';
+    input.inputMode = 'numeric';
+    input.className = 'cell-editor';
+    input.setAttribute('aria-label', `${mode === 'stocktake' ? 'Stocktake' : 'Add stock'} quantity for product ${productId}`);
+    input.value = update ? update.quantity : '';
+    input.placeholder = mode === 'stocktake' ? 'Counted total' : 'Amount to add';
+    input.dataset.branchKey = branchKey;
+    input.dataset.productId = productId;
+    input.dataset.mode = mode;
+
+    const preview = document.createElement('span');
+    preview.className = 'cell-preview';
+    if (update) preview.textContent = formatPreview(current, update.mode, update.quantity);
+    else preview.textContent = updateMode.value === 'stocktake' ? `Current ${current} → counted total` : `Current ${current} + amount`;
+    cell.append(input, preview);
+    input.focus();
+  }
+
+  function renderMatrix() {
+    heading.replaceChildren();
+    const productHeading = document.createElement('th');
+    productHeading.scope = 'col';
+    productHeading.textContent = 'Product';
+    heading.append(productHeading);
+    branches.forEach(branch => {
+      const cell = document.createElement('th');
+      cell.scope = 'col';
+      const name = document.createElement('span');
+      name.className = 'branch-name';
+      name.textContent = branch.name;
+      const state = document.createElement('span');
+      state.className = 'branch-state';
+      state.textContent = branch.online ? 'Online' : 'Offline';
+      cell.append(name, state);
+      heading.append(cell);
+    });
+
+    const query = search.value.trim().toLocaleLowerCase();
+    body.replaceChildren();
+    const visibleProducts = products.filter(product =>
+      `${product.product_name} ${product.product_id}`.toLocaleLowerCase().includes(query)
+    );
+    visibleProducts.forEach(product => {
+      const row = document.createElement('tr');
+      row.classList.toggle('has-staged-update', [...stagedUpdates.values()].some(
+        update => String(update.productId) === String(product.product_id)
+      ));
+      const label = document.createElement('th');
+      label.scope = 'row';
+      label.textContent = `${product.product_name || 'Unnamed product'} (${product.product_id})`;
+      row.append(label);
+      branches.forEach(branch => {
+        const cell = document.createElement('td');
+        cell.className = 'quantity';
+        const quantity = product.quantities[branch.key];
+        if (quantity === undefined) {
+          cell.classList.add('empty');
+          cell.textContent = '—';
+        } else {
+          const key = draftKey(branch.key, product.product_id);
+          cell.dataset.productId = product.product_id;
+          cell.dataset.branchKey = branch.key;
+          cell.dataset.currentQuantity = quantity;
+          cell.tabIndex = 0;
+          cell.setAttribute('aria-label', `${product.product_name}, ${branch.name}: ${quantity}. Activate to edit stock.`);
+          cell.title = 'Click to stage a stock take or stock addition';
+          const update = stagedUpdates.get(key);
+          if (editingKey === key) renderCellEditor(cell, quantity, branch.key, product.product_id, update);
+          else showCellValue(cell, quantity, update);
+        }
+        row.append(cell);
+      });
+      body.append(row);
+    });
+    statusElement.textContent = `${visibleProducts.length} of ${products.length} products · ${branches.length} branches`;
+    statusElement.classList.remove('error');
+  }
+
+  async function loadMatrix(silent = false) {
+    if (matrixLoading || (silent && document.visibilityState !== 'visible')) return;
+    matrixLoading = true;
+    const refreshButton = document.getElementById('refresh');
+    if (!silent) {
+      refreshButton.disabled = true;
+      statusElement.textContent = 'Loading branch stock...';
+      statusElement.classList.remove('error');
+    }
+    try {
+      const response = await fetch('/api/stock/product-matrix/', {
+        headers: {'Accept': 'application/json'},
+        credentials: 'same-origin',
+      });
+      if (!response.ok) {
+        throw new Error(`Could not load branch stock (HTTP ${response.status}).`);
+      }
+      const data = await response.json();
+      if (!Array.isArray(data.branches) || !Array.isArray(data.products)) {
+        throw new Error('The stock response was not in the expected format.');
+      }
+      branches = data.branches;
+      products = data.products;
+      renderMatrix();
+    } catch (error) {
+      statusElement.textContent = error.message || 'Could not load branch stock.';
+      statusElement.classList.add('error');
+    } finally {
+      matrixLoading = false;
+      if (!silent) refreshButton.disabled = false;
+    }
+  }
+
+  body.addEventListener('click', event => {
+    const cell = event.target.closest('td.quantity[data-product-id]');
+    if (!cell || event.target instanceof HTMLInputElement || submittingUpdates) return;
+    if (!updateMode.value) {
+      updateMessage.textContent = 'Select an update type before editing stock.';
+      updateMessage.classList.remove('error');
+      return;
+    }
+    editingKey = draftKey(cell.dataset.branchKey, cell.dataset.productId);
+    renderMatrix();
+  });
+
+  body.addEventListener('keydown', event => {
+    const cell = event.target.closest('td.quantity[data-product-id]');
+    if (cell && event.target === cell && (event.key === 'Enter' || event.key === ' ')) {
+      event.preventDefault();
+      if (!updateMode.value) {
+        updateMessage.textContent = 'Select an update type before editing stock.';
+        updateMessage.classList.remove('error');
+        return;
+      }
+      editingKey = draftKey(cell.dataset.branchKey, cell.dataset.productId);
+      renderMatrix();
+    }
+    if (event.target instanceof HTMLInputElement && event.key === 'Enter') {
+      event.preventDefault();
+      editingKey = '';
+      renderMatrix();
+    }
+    if (event.target instanceof HTMLInputElement && event.key === 'Escape') {
+      editingKey = '';
+      renderMatrix();
+    }
+  });
+
+  body.addEventListener('input', event => {
+    if (!(event.target instanceof HTMLInputElement) || !event.target.classList.contains('cell-editor')) return;
+    const {branchKey, productId, mode} = event.target.dataset;
+    const key = draftKey(branchKey, productId);
+    const cell = event.target.closest('td.quantity');
+    const current = cell.dataset.currentQuantity;
+    const value = event.target.value;
+    const preview = event.target.nextElementSibling;
+    if (!/^\d+$/.test(value) || (mode === 'add' && BigInt(value || '0') === 0n)) {
+      stagedUpdates.delete(key);
+      preview.textContent = mode === 'stocktake'
+        ? `Current ${current} → counted total`
+        : 'Added stock must be greater than zero.';
+    } else {
+      const update = {branchKey, productId, quantity: value, mode};
+      stagedUpdates.set(key, update);
+      preview.textContent = formatPreview(current, update.mode, value);
+    }
+    cell.parentElement.classList.toggle('has-staged-update', [...stagedUpdates.values()].some(
+      update => String(update.productId) === productId
+    ));
+    updateDraftSummary();
+    updateMessage.textContent = '';
+    updateMessage.classList.remove('error');
+  });
+
+  updateMode.addEventListener('change', () => {
+    editingKey = '';
+    updateMessage.textContent = '';
+    updateMessage.classList.remove('error');
+    updateDraftSummary();
+    renderMatrix();
+  });
+
+  clearButton.addEventListener('click', () => {
+    stagedUpdates.clear();
+    editingKey = '';
+    updateMessage.textContent = 'Staged edits cleared.';
+    updateMessage.classList.remove('error');
+    renderMatrix();
+    updateDraftSummary();
+  });
+
+  submitButton.addEventListener('click', async () => {
+    if (submittingUpdates || stagedUpdates.size === 0 || !updateMode.value) return;
+    const updates = [...stagedUpdates.values()].map(update => {
+      const product = products.find(item => String(item.product_id) === update.productId);
+      const branch = branches.find(item => item.key === update.branchKey);
+      return {
+        branch: branch?.name,
+        product_id: Number(update.productId),
+        product_name: product?.product_name || `Unnamed product (${update.productId})`,
+        mode: update.mode,
+        quantity: update.quantity,
+      };
+    });
+    const reference = document.getElementById('update-reference').value.trim();
+    if (!reference && updates.some(update => update.mode === 'stocktake')) {
+      updateMessage.textContent = 'Enter a reference: why this stock take is being done.';
+      updateMessage.classList.add('error');
+      document.getElementById('update-reference').focus();
+      return;
+    }
+    if (updates.some(update => !update.branch || !update.product_name)) {
+      updateMessage.textContent = 'Some staged products are no longer in the matrix. Refresh and clear or restage them.';
+      updateMessage.classList.add('error');
+      return;
+    }
+
+    submittingUpdates = true;
+    submitButton.disabled = true;
+    clearButton.disabled = true;
+    updateMessage.textContent = 'Submitting stock updates...';
+    updateMessage.classList.remove('error');
+    try {
+      const response = await fetch('/api/stock/branch/updates/', {
+        method: 'POST',
+        headers: {'Accept': 'application/json', 'Content-Type': 'application/json'},
+        credentials: 'same-origin',
+        body: JSON.stringify({updates, reference}),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || `Could not submit stock updates (HTTP ${response.status}).`);
+      stagedUpdates.clear();
+      editingKey = '';
+      document.getElementById('update-reference').value = '';
+      updateMessage.textContent = `${data.queued} stock update${data.queued === 1 ? '' : 's'} queued. Branches will apply them when they sync.`;
+      await loadMatrix();
+    } catch (error) {
+      updateMessage.textContent = error.message || 'Could not submit stock updates.';
+      updateMessage.classList.add('error');
+    } finally {
+      submittingUpdates = false;
+      updateDraftSummary();
+      renderMatrix();
+    }
+  });
+
+  search.addEventListener('input', renderMatrix);
+  document.getElementById('refresh').addEventListener('click', () => loadMatrix());
+  loadMatrix();
+  window.setInterval(() => {
+    if (stagedUpdates.size === 0 && !body.querySelector('.cell-editor')) loadMatrix(true);
+  }, 15000);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && stagedUpdates.size === 0) loadMatrix(true);
+  });
+  updateDraftSummary();
+</script>
+</body>
+</html>

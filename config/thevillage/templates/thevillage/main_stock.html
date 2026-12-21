@@ -1,0 +1,2418 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TheVillage | Main stock</title>
+  <style>
+    :root { --ink:#182326; --muted:#6d7b7d; --line:#dbe3df; --paper:#f5f7f4; --white:#fff; --teal:#087f78; --teal-dark:#075d5a; --coral:#d95f4d; }
+    * { box-sizing:border-box; }
+    body { margin:0; color:var(--ink); background:var(--paper); font-family:Georgia, 'Times New Roman', serif; }
+    .shell { min-height:100vh; background:radial-gradient(circle at 90% 0, #dceee7 0, transparent 34%), linear-gradient(135deg, #f8faf7 0, #edf3ef 100%); }
+    header { display:flex; justify-content:space-between; align-items:center; gap:24px; max-width:1416px; margin:42px auto 0; padding:26px 28px 20px; border-bottom:1px solid rgba(201,221,213,.8); }
+    .page-title { flex-shrink:0; }
+    .eyebrow { margin:0 0 7px; color:var(--teal); font:700 10px/1.2 Arial,sans-serif; letter-spacing:1.5px; text-transform:uppercase; }
+    h1 { margin:0; font-size:28px; line-height:1; font-weight:500; white-space:nowrap; }
+    .nav { display:flex; align-items:center; gap:3px; flex-wrap:wrap; justify-content:flex-end; padding:5px; background:rgba(231,242,238,.86); border:1px solid #d6e6e0; border-radius:7px; }
+    .nav-link { padding:9px 10px; color:var(--teal-dark); border-radius:4px; font:700 10px Arial,sans-serif; text-decoration:none; text-transform:uppercase; white-space:nowrap; }
+    .nav-link[aria-current="page"] { color:#fff; background:var(--teal); }
+    .nav-link[aria-current="page"]:hover { color:#fff; background:var(--teal-dark); }
+    .logout-form { display:inline; margin:0; }
+    .logout-button { padding:9px 10px; color:#9c352b; background:transparent; border:0; border-left:1px solid #c9ddd5; cursor:pointer; font:700 10px Arial,sans-serif; text-transform:uppercase; white-space:nowrap; }
+    .logout-button:hover { color:#76271f; background:#fbe9e6; }
+    .nav-link:not([aria-current="page"]):hover { color:var(--coral); background:#fff; }
+    main { max-width:1416px; margin:auto; padding:0 28px 54px; }
+    .intro { margin:0 0 22px; color:var(--muted); font:12px/1.5 Arial,sans-serif; }
+    .workspace { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:20px; }
+    .stock-actions { display:grid; grid-column:1/-1; grid-template-columns:minmax(0, 1fr); gap:20px; }
+    .panel { background:var(--white); border:1px solid var(--line); padding:26px; box-shadow:0 12px 35px rgba(28,62,54,.06); }
+    .branch-data-card { position:relative; }
+    .branch-data-card.is-loading::before { content:''; position:absolute; inset:0; z-index:2; background:rgba(255,255,255,.72); }
+    .branch-data-card.is-loading::after { content:''; position:absolute; top:50%; left:50%; z-index:3; width:30px; height:30px; margin:-15px 0 0 -15px; border:3px solid #c9ddd5; border-top-color:var(--teal); border-radius:50%; animation:branch-card-spin .8s linear infinite; }
+    @keyframes branch-card-spin { to { transform:rotate(360deg); } }
+    .panel-wide { grid-column:1/-1; }
+    #products-panel { width:100%; justify-self:stretch; }
+    h2 { margin:0 0 5px; font-size:20px; font-weight:500; }
+    .sub { margin:0 0 22px; color:var(--muted); font:12px/1.5 Arial,sans-serif; }
+    form { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+    label { display:flex; flex-direction:column; gap:7px; color:#435153; font:700 10px Arial,sans-serif; letter-spacing:1px; text-transform:uppercase; }
+    input, select { width:100%; height:46px; padding:12px 13px; color:var(--ink); background:#fbfcfa; border:1px solid #cbd7d2; border-radius:2px; outline:none; font:14px Georgia,serif; }
+    input[type="number"] { appearance:textfield; -moz-appearance:textfield; }
+    input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-outer-spin-button { margin:0; -webkit-appearance:none; }
+    input:focus, select:focus { border-color:var(--teal); box-shadow:0 0 0 3px #d9efeb; }
+    button { grid-column:1/-1; margin-top:5px; padding:14px 18px; color:#fff; background:var(--coral); border:0; border-radius:2px; cursor:pointer; font:700 10px Arial,sans-serif; letter-spacing:1.3px; text-transform:uppercase; }
+    button:hover { background:#bd4e3e; }
+    button:disabled { opacity:.6; cursor:wait; }
+    .browser-heading { display:flex; justify-content:space-between; align-items:start; gap:20px; margin-bottom:18px; }
+    .browser-actions { display:flex; align-items:center; gap:12px; flex-wrap:wrap; justify-content:flex-end; }
+    .activity-branch-label { flex-direction:row; align-items:center; gap:8px; white-space:nowrap; }
+    .activity-branch-label select { width:auto; min-width:150px; }
+    .activity-date-label { flex-direction:row; align-items:center; gap:8px; white-space:nowrap; }
+    .activity-date-label input { width:auto; min-width:145px; }
+    .catalog-status { color:var(--muted); font:11px Arial,sans-serif; }
+    .products-heading { display:grid; gap:14px; margin-bottom:18px; }
+    .products-title { display:flex; align-items:baseline; justify-content:space-between; gap:8px 16px; flex-wrap:wrap; }
+    .products-title h2 { margin:0; }
+    .products-toolbar { display:grid; gap:0; background:#f8faf8; border:1px solid var(--line); }
+    .toolbar-row { display:grid; grid-template-columns:110px minmax(0,1fr); align-items:center; gap:14px; padding:10px 14px; }
+    .toolbar-row + .toolbar-row { border-top:1px solid var(--line); }
+    .toolbar-label { color:var(--muted); font:700 10px Arial,sans-serif; letter-spacing:1.5px; text-transform:uppercase; }
+    .toolbar-items { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+    .products-toolbar .highlight-tools { flex-wrap:wrap; }
+    .movement-history-link { display:inline-block; padding:8px 11px; color:#fff; background:var(--teal); border-radius:2px; font:700 10px Arial,sans-serif; letter-spacing:.5px; text-decoration:none; text-transform:uppercase; }
+    .movement-history-link:hover { color:#fff; background:var(--teal-dark); }
+    .refresh-stock-button { width:auto; margin:0; padding:9px 12px; background:var(--teal); }
+    .refresh-stock-button:hover { background:var(--teal-dark); }
+    .selected-branch { margin:0 0 20px; padding:14px 16px; background:#e7f2ee; border:1px solid #c9ddd5; border-left:4px solid var(--teal); }
+    .selected-branch-name { display:block; margin-top:7px; color:var(--ink); font:600 14px Georgia,serif; letter-spacing:0; text-transform:none; }
+    .selected-branch select { height:50px; font-size:15px; font-weight:600; }
+    .branch-load-row { display:flex; gap:14px; align-items:center; margin-bottom:20px; padding:12px 14px; background:#f3f8f5; border:1px solid var(--line); }
+    .branch-load-row .selected-branch { margin:0; }
+    .branch-load-actions { display:flex; flex:0 0 auto; gap:8px; align-items:center; }
+    .branch-selector { display:block; }
+    .hidden-branches-note { display:inline-flex; align-items:center; gap:6px; padding:7px 10px; color:var(--teal-dark); background:#fff; border:1px solid #c9ddd5; border-radius:4px; font:700 10px Arial,sans-serif; letter-spacing:.5px; text-transform:uppercase; text-decoration:none; white-space:nowrap; }
+    .hidden-branches-note:hover { color:var(--coral); border-color:var(--coral); }
+    .hidden-branches-note[hidden] { display:none; }
+    .transfer-panel .selected-branch { flex:0 1 190px; min-width:145px; margin:0; padding:10px 12px; }
+    .transfer-panel .selected-branch span { display:block; margin-bottom:4px; }
+    .transfer-panel .selected-branch-name { margin:0; }
+    .transfer-panel .branch-selector { flex:0 1 200px; min-width:150px; gap:6px; }
+    .transfer-panel .branch-selector select { height:40px; padding:8px 11px; font-size:14px; }
+    .transfer-panel .branch-load-actions button { width:auto; margin:0; padding:10px 12px; white-space:nowrap; }
+    .transfer-panel .branch-load-actions #branch-stocktake-button { color:var(--teal-dark); background:#e7f2ee; border:1px solid #c9ddd5; }
+    .transfer-panel .branch-load-actions #branch-stocktake-button:hover { color:#fff; background:var(--teal); }
+    .transfer-panel .branch-load-actions #branch-stocktake-button:disabled { color:#63716f; background:#eef2ef; border-color:#dbe3df; }
+    .transfer-panel .branch-load-actions #adjustment-reports-button { color:#1f3f86; background:#e9effd; border:1px solid #c9d8fb; }
+    .transfer-panel .branch-load-actions #adjustment-reports-button:hover { color:#fff; background:#3566c8; }
+    .adjustment-report-dialog { width:min(1040px, calc(100% - 28px)); max-height:90vh; padding:22px; color:var(--ink); background:var(--white); border:1px solid var(--line); border-radius:8px; box-shadow:0 18px 60px rgba(0,0,0,.24); }
+    .adjustment-report-dialog::backdrop { background:rgba(15,29,28,.58); }
+    .set-stock-dialog { width:min(440px, calc(100% - 28px)); padding:22px; color:var(--ink); background:var(--white); border:1px solid var(--line); border-radius:8px; box-shadow:0 18px 60px rgba(0,0,0,.24); }
+    .set-stock-dialog::backdrop { background:rgba(15,29,28,.58); }
+    .set-stock-dialog h2 { margin:0 0 4px; }
+    .set-stock-dialog form { display:grid; gap:12px; }
+    .set-stock-dialog .sub { margin:0; }
+    .set-stock-now { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+    .set-stock-now div { padding:9px 10px; background:#f3f7f4; border:1px solid var(--line); border-radius:5px; }
+    .set-stock-now span { display:block; color:var(--muted); font:700 10px Arial,sans-serif; text-transform:uppercase; }
+    .set-stock-now strong { display:block; margin-top:4px; font:600 18px Georgia,serif; }
+    .set-stock-note { margin:0; color:var(--muted); font:11px/1.5 Arial,sans-serif; }
+    .set-stock-status { min-height:16px; margin:0; color:#a33229; font:700 11px Arial,sans-serif; }
+    .set-stock-actions { display:flex; justify-content:flex-end; gap:8px; }
+    .set-stock-dialog button { width:auto; grid-column:auto; margin:0; padding:10px 13px; }
+    .stock-table .set-stock-button { color:#1f3f86; background:#e9effd; }
+    .adjustment-report-dialog h2, .adjustment-report-dialog p { margin:0; }
+    .adjustment-report-header { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:14px; }
+    .adjustment-report-controls { display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto; align-items:end; gap:10px; margin-bottom:12px; }
+    .adjustment-report-controls select, .adjustment-report-controls input { height:40px; padding:8px 11px; }
+    .adjustment-report-only { display:flex; flex-direction:row; align-items:center; gap:7px; height:40px; font:700 11px Arial,sans-serif; white-space:nowrap; }
+    .adjustment-report-only input { width:auto; height:auto; }
+    .adjustment-report-summary { min-height:20px; margin-bottom:10px !important; color:var(--muted); font:11px/1.5 Arial,sans-serif; }
+    .adjustment-report-table-wrap { max-height:56vh; overflow:auto; border:1px solid var(--line); border-radius:5px; }
+    .adjustment-report-table { width:100%; border-collapse:collapse; font:12px Arial,sans-serif; }
+    .adjustment-report-table th { position:sticky; top:0; z-index:1; padding:9px 10px; color:var(--muted); background:#f3f7f4; border-bottom:1px solid var(--line); font:700 10px Arial,sans-serif; letter-spacing:.6px; text-align:left; text-transform:uppercase; }
+    .adjustment-report-table th.group { text-align:center; border-left:1px solid var(--line); }
+    .adjustment-report-table td { padding:8px 10px; border-bottom:1px solid var(--line); vertical-align:middle; }
+    .adjustment-report-table td.num { text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; }
+    .adjustment-report-table td.first { border-left:1px solid var(--line); }
+    .adjustment-report-table td.was { color:var(--muted); }
+    .adjustment-report-table td.now { font-weight:700; }
+    .adjustment-report-table td.changed { color:#1f3f86; background:#eef3ff; }
+    .adjustment-report-table td.waiting { color:var(--muted); font-style:italic; font-weight:400; }
+    .adjustment-report-table td.waiting.failed { color:#a33229; font-style:normal; font-weight:700; }
+    .adjustment-report-table small.report-error { color:#a33229; }
+    .adjustment-report-table small { display:block; margin-top:2px; color:var(--muted); font-size:10px; }
+    .adjustment-report-actions { display:flex; justify-content:flex-end; margin-top:14px; }
+    .adjustment-fix { display:grid; gap:10px; margin:0 0 12px; padding:12px 14px; background:#fff8e6; border:1px solid #f0d58a; border-radius:5px; font:12px/1.5 Arial,sans-serif; }
+    .adjustment-fix[hidden] { display:none; }
+    .adjustment-fix-row { display:flex; align-items:end; gap:10px; flex-wrap:wrap; }
+    .adjustment-fix-row label { min-width:180px; }
+    .adjustment-fix-row input { height:40px; padding:8px 11px; }
+    .adjustment-fix-row button { color:#fff; background:#a35d00; }
+    .adjustment-fix-row button:hover { background:#7d4700; }
+    .adjustment-fix-status { min-height:16px; color:#7d4700; font-weight:700; }
+    .adjustment-fix-row #adjustment-fix-preview { color:#7d4700; background:#ffe9b8; }
+    #adjustment-fix-preview-table { max-height:32vh; overflow:auto; }
+    #adjustment-fix-preview-table:empty { display:none; }
+    #adjustment-fix-preview-table table { width:100%; border-collapse:collapse; background:#fff; font:12px Arial,sans-serif; }
+    #adjustment-fix-preview-table th { position:sticky; top:0; padding:7px 9px; color:var(--muted); background:#fff3d6; font:700 10px Arial,sans-serif; text-align:left; text-transform:uppercase; }
+    #adjustment-fix-preview-table td { padding:7px 9px; border-top:1px solid #f0e2bd; }
+    #adjustment-fix-preview-table td.num { text-align:right; font-variant-numeric:tabular-nums; }
+    #adjustment-fix-preview-table td.take { color:#a33229; font-weight:700; }
+    .adjustment-report-table .fix-tag { display:inline-block; margin-left:6px; padding:1px 6px; color:#7d4700; background:#ffe9b8; border-radius:3px; font:700 9px Arial,sans-serif; text-transform:uppercase; }
+    .adjustment-report-dialog button { width:auto; grid-column:auto; margin:0; padding:10px 13px; }
+    @media (max-width:700px) { .adjustment-report-controls { grid-template-columns:1fr; } }
+    .load-stock-button { flex:0 0 auto; width:auto; margin:0; padding:14px 16px; background:var(--teal); }
+    .load-stock-button:hover { background:var(--teal-dark); }
+    .transfer-panel { padding:24px; }
+    .transfer-panel h2 { margin-bottom:4px; font-size:18px; }
+    .transfer-panel .sub { margin-bottom:14px; }
+    .transfer-section { padding-top:18px; border-top:1px solid var(--line); }
+    .transfer-section-heading { margin-bottom:12px; }
+    .transfer-section-heading .sub { margin:0; }
+    .transfer-panel .branch-load-row { margin-bottom:18px; }
+    .transfer-panel .load-stock-button { padding:10px 13px; }
+    .transfer-panel .transfer-form { grid-template-columns:minmax(0, 1.5fr) minmax(130px, .65fr) auto; align-items:end; gap:12px; margin:0; padding:0; border:0; }
+    .transfer-panel .transfer-form input { height:40px; padding:8px 11px; }
+    .transfer-panel .transfer-form button { grid-column:auto; margin-top:0; padding:10px 14px; white-space:nowrap; }
+    .transfer-panel .notice { min-height:0; margin-top:10px; }
+    .transfer-panel .transfer-queue { margin-top:10px; }
+    .toggle-row { display:flex; align-items:center; justify-content:space-between; gap:14px; margin:20px 0 18px; padding:12px 14px; background:#f3f9f8; border:1px solid #d8e9e4; border-radius:6px; }
+    .toggle-row .toggle-label { color:var(--ink); font:700 10px Arial,sans-serif; letter-spacing:1px; text-transform:uppercase; }
+    .toggle-button { width:auto; min-width:220px; margin:0; padding:10px 14px; color:var(--teal-dark); background:#dbe8e4; border:1px solid #b9d0ca; border-radius:4px; cursor:pointer; font:700 10px Arial,sans-serif; letter-spacing:.8px; text-transform:uppercase; }
+    .toggle-button:hover { color:#fff; background:var(--teal); }
+    .toggle-button.is-on { color:#fff; background:var(--teal); border-color:var(--teal-dark); }
+    .product-picker { position:relative; }
+    .product-picker-options { position:absolute; top:calc(100% + 4px); right:0; left:0; z-index:10; display:none; max-height:280px; overflow:auto; padding:4px; background:#202020; border:1px solid #444; border-radius:6px; box-shadow:0 10px 24px rgba(0,0,0,.25); }
+    .product-picker-options.is-open { display:grid; gap:2px; }
+    .product-picker-option { display:block; width:100%; margin:0; padding:9px 10px; color:#fff; background:transparent; border:0; border-radius:3px; text-align:left; text-transform:none; letter-spacing:0; font:11px Arial,sans-serif; }
+    .product-picker-option:hover, .product-picker-option:focus { background:#3a3a3a; outline:none; }
+    .product-picker-option strong { display:block; font-size:11px; }
+    .product-picker-option small { display:block; margin-top:3px; color:#c7c7c7; font-size:10px; }
+    .branch-product-form-wrap { display:none; margin-top:14px; }
+    .branch-product-form-wrap.is-open { display:block; }
+    .field-hint { display:block; margin-top:4px; color:var(--muted); font:400 11px Arial,sans-serif; letter-spacing:0; text-transform:none; }
+    .branch-product-form-wrap .transfer-form { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .branch-product-form-wrap .transfer-form button { grid-column:1/-1; }
+    .branch-price-section { margin-top:0; }
+    .branch-price-form { grid-template-columns:minmax(0,1.4fr) repeat(4, minmax(110px,.7fr)) auto; align-items:end; gap:12px; margin:0; padding:0; border:0; }
+    .branch-price-form input { height:40px; padding:8px 11px; }
+    input.locked-field, input.locked-field:focus { color:#0b6b5f; font-weight:700; -webkit-text-fill-color:#0b6b5f; opacity:1; background:#e6f4f1; border-color:#9fcfc6; border-style:dashed; box-shadow:none; cursor:not-allowed; pointer-events:none; user-select:none; }
+    input.locked-field::placeholder { color:#8a9894; font-weight:400; -webkit-text-fill-color:#8a9894; }
+    .branch-price-form button { grid-column:auto; margin:0; padding:10px 14px; white-space:nowrap; }
+    .product-list { display:grid; gap:8px; max-height:360px; overflow:auto; margin-top:14px; }
+    .product-row { display:grid; grid-template-columns:minmax(0, 1fr) auto; gap:16px; align-items:center; width:100%; margin:0; padding:12px 14px; color:var(--ink); background:#fbfcfa; border:1px solid var(--line); text-align:left; text-transform:none; letter-spacing:0; }
+    .product-row:hover { color:var(--ink); background:#e7f2ee; border-color:#9dcac0; }
+    .product-row strong { display:block; font:13px Georgia,serif; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .product-row small { display:block; margin-top:4px; color:var(--muted); font:10px Arial,sans-serif; }
+    .product-row span { color:var(--teal-dark); font:700 10px Arial,sans-serif; letter-spacing:.8px; text-transform:uppercase; }
+    .stock-table-wrap { overflow-x:auto; margin-top:16px; border:1px solid var(--line); }
+    .loading-state { display:flex; align-items:center; justify-content:center; gap:10px; min-height:120px; }
+    .loading-spinner { display:inline-block; width:22px; height:22px; border:3px solid #c9ddd5; border-top-color:var(--teal); border-radius:50%; animation:branch-card-spin .8s linear infinite; }
+    .stock-table { width:100%; min-width:680px; border-collapse:collapse; }
+    .stock-table th { padding:11px 13px; color:var(--muted); border-bottom:1px solid var(--line); text-align:left; font:700 10px Arial,sans-serif; letter-spacing:.8px; text-transform:uppercase; }
+    .stock-table td { padding:13px; border-bottom:1px solid var(--line); font:11px Arial,sans-serif; }
+    .stock-table tr:last-child td { border-bottom:0; }
+    .stock-table .product-name { font:13px Georgia,serif; }
+    .stock-table .negative-stock { background:#fff0ed; }
+    .stock-table .movement-mismatch td { background:#fff0c2; }
+    .stock-table .negative-stock .product-name, .stock-table .negative-stock td strong { color:#9c352b; }
+    .highlight-tools { display:flex; align-items:center; gap:8px; }
+    .highlight-chip { display:inline-flex; align-items:center; gap:7px; width:auto; height:34px; grid-column:auto; margin:0; padding:0 12px; color:var(--teal-dark); background:#e1f0eb; border:0; border-radius:2px; cursor:pointer; font:700 10px Arial,sans-serif; letter-spacing:1px; text-transform:uppercase; white-space:nowrap; }
+    .highlight-chip:hover { background:#cce7df; }
+    .highlight-chip .chip-dot { width:8px; height:8px; border-radius:50%; }
+    .highlight-chip .chip-count { min-width:20px; padding:2px 6px; color:var(--teal-dark); background:#fff; border-radius:2px; font:700 10px Arial,sans-serif; letter-spacing:0; text-align:center; }
+    #highlight-duplicates .chip-dot { background:#3b7bc8; }
+    #highlight-low-prices .chip-dot { background:#8a4fc0; }
+    #highlight-duplicates[aria-pressed="true"] { color:#fff; background:#2f6db3; }
+    #highlight-low-prices[aria-pressed="true"] { color:#fff; background:#7a43ad; }
+    #highlight-cost-above .chip-dot { background:#d9822b; }
+    #highlight-cost-above[aria-pressed="true"] { color:#fff; background:#b8641a; }
+    #highlight-zero-cost .chip-dot { background:#c9a200; }
+    #highlight-zero-cost[aria-pressed="true"] { color:#3d3200; background:#f2cf3c; }
+    .highlight-chip[aria-pressed="true"] .chip-dot { background:#fff; }
+    .highlight-chip[aria-pressed="true"] .chip-count { color:var(--ink); }
+    .price-chip-group { display:inline-flex; align-items:center; }
+    .low-price-limit { display:inline-flex; flex-direction:row; align-items:center; gap:5px; height:34px; margin:0; padding:0 8px; color:#435153; background:#fbfcfa; border:1px solid #cbd7d2; border-left:0; border-radius:0 2px 2px 0; font:700 10px Arial,sans-serif; letter-spacing:1px; text-transform:uppercase; white-space:nowrap; }
+    .low-price-limit input { width:62px; min-width:0; height:24px; margin:0; padding:0 6px; border:1px solid #cbd7d2; border-radius:2px; font:14px Georgia,serif; }
+    .stock-table tr.duplicate-name td { background:#e3effc; }
+    .stock-table tr.low-price td { background:#f1e6fb; }
+    .stock-table tr.duplicate-name.low-price td { background:#e6e4fb; }
+    .stock-table tr.cost-above td, .stock-table tr.cost-above.duplicate-name td, .stock-table tr.cost-above.low-price td { color:#8a2a12; background:#fdd9b5; }
+    .stock-table tr.cost-above td.cost-above-price { color:#b42318; font-weight:700; }
+    .highlight-label { display:inline-block; margin-left:8px; padding:3px 6px; font:700 9px Arial,sans-serif; letter-spacing:.5px; text-transform:uppercase; }
+    .highlight-label.duplicate { color:#1d4f8a; background:#c9def6; }
+    .highlight-label.low-price { color:#5b2a86; background:#e2cff4; }
+    .highlight-label.cost-above { color:#8a4510; background:#f9d3a8; }
+    .stock-table tr.zero-cost td { background:#fff4c2; }
+    .highlight-label.zero-cost { color:#6b5600; background:#f7e38f; }
+    #highlight-moved .chip-dot { background:#3566c8; }
+    .moved-chip-group { display:inline-flex; align-items:center; gap:6px; flex-wrap:wrap; padding:3px 6px 3px 3px; border:1px solid #c9d8fb; border-radius:999px; background:#f3f7ff; }
+    .moved-date-label { display:inline-flex; flex-direction:row; align-items:center; gap:6px; color:#1f3f86; font:700 11px Arial,sans-serif; white-space:nowrap; cursor:pointer; }
+    .moved-date-label input { width:auto; min-width:150px; height:34px; padding:5px 9px; color:#1f3f86; font-weight:700; background:#fff; border-color:#9fb8ef; cursor:pointer; }
+    .moved-date-quick { width:auto; margin:0; padding:6px 10px; color:#1f3f86; background:#dfe8fd; border-radius:999px; font:700 10px Arial,sans-serif; }
+    .moved-date-quick:hover { background:#c9d8fb; }
+    #highlight-moved[aria-pressed="true"] { color:#fff; background:#3566c8; }
+    .stock-table tr.moved-on-date td { background:#e3ecff; }
+    .stock-table tr.moved-on-date td:first-child { box-shadow:inset 4px 0 0 #3566c8; }
+    .highlight-label.moved { color:#1f3f86; background:#c9d8fb; }
+    .stock-table tr.moved-section-row td { padding:9px 12px; color:#1f3f86; background:#f3f7ff; border-top:2px solid #3566c8; font:700 11px Arial,sans-serif; letter-spacing:.04em; text-transform:uppercase; }
+    .stock-table tr.moved-section-row.other td { color:#555; background:#f6f6f6; border-top-color:#bbb; }
+    .stock-table tr.moved-section-row.none td { color:#777; background:#fafafa; border-top-color:#ddd; font-style:italic; text-transform:none; letter-spacing:0; }
+    .negative-stock-label { display:inline-block; margin-left:8px; padding:3px 6px; color:#8b2d20; background:#f7d9d3; font:700 9px Arial,sans-serif; text-transform:uppercase; }
+    .stock-table button { margin:0; padding:8px 10px; font-size:9px; }
+    .stock-table td:last-child { white-space:nowrap; }
+    .stock-table td:last-child button { display:inline-flex; align-items:center; justify-content:center; width:auto; min-height:28px; grid-column:auto; margin:0; padding:5px 7px; font-size:9px; line-height:1.1; white-space:nowrap; }
+    .stock-table td:last-child button[data-product-rename],
+    .stock-table td:last-child button[data-product-movement] { margin-right:6px; }
+    .stock-table td:last-child .delete-product-button { margin-left:4px; }
+    .stock-table .delete-product-button { margin-left:6px; color:#fff; background:#9c352b; }
+    .stock-table .delete-product-button:hover { background:#76271f; }
+    .stock-table .tax-rate-form { display:flex; align-items:center; gap:6px; margin:0; }
+    .stock-table .tax-rate-form input { width:86px; height:34px; padding:6px 8px; }
+    .stock-table .tax-rate-form button { width:auto; margin:0; padding:8px 10px; background:var(--teal); white-space:nowrap; }
+    .product-delete-dialog { width:min(440px, calc(100% - 32px)); padding:24px; color:var(--ink); background:var(--white); border:1px solid var(--line); box-shadow:0 18px 60px rgba(0,0,0,.24); }
+    .product-delete-dialog::backdrop { background:rgba(15,29,28,.52); }
+    .product-delete-dialog form { grid-template-columns:1fr; gap:12px; margin:0; }
+    .product-delete-dialog h2, .product-delete-dialog p { margin:0; }
+    .product-delete-dialog .product-delete-actions { display:flex; justify-content:flex-end; gap:8px; }
+    .product-delete-dialog .product-delete-actions button { width:auto; grid-column:auto; margin:0; padding:11px 14px; }
+    .product-delete-dialog .product-delete-cancel { color:var(--ink); background:#e8eeea; }
+    .product-movement-dialog { width:min(1120px, calc(100% - 28px)); max-height:90vh; padding:22px; color:var(--ink); background:var(--white); border:1px solid var(--line); border-radius:8px; box-shadow:0 18px 60px rgba(0,0,0,.24); }
+    .product-movement-dialog::backdrop { background:rgba(15,29,28,.58); }
+    .rename-status-dialog { width:min(760px, calc(100% - 28px)); }
+    .rename-status-list { display:grid; gap:10px; max-height:62vh; overflow:auto; }
+    .rename-status-item { padding:12px 14px; background:#fbfcfa; border:1px solid var(--line); border-radius:5px; }
+    .rename-status-item.replaced { opacity:.6; }
+    .rename-status-item h3 { margin:0; font:700 12px/1.4 Arial,sans-serif; overflow-wrap:anywhere; }
+    .rename-status-item h3 s { color:var(--muted); font-weight:400; }
+    .rename-status-item small { display:block; margin-top:4px; color:var(--muted); font:10px Arial,sans-serif; }
+    .rename-branches { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
+    .rename-branch { display:inline-flex; align-items:center; gap:6px; padding:4px 8px; border-radius:999px; font:700 10px Arial,sans-serif; }
+    .rename-branch::before { content:''; width:7px; height:7px; border-radius:50%; background:currentColor; }
+    .rename-branch.updated { color:#14633a; background:#d8f0e1; }
+    .rename-branch.waiting { color:#8a5a00; background:#f8e8c4; }
+    .rename-branch.offline { color:#8b2d20; background:#f7d9d3; }
+    .rename-branch.replaced { color:var(--muted); background:#e8eeea; }
+    .rename-legend { display:flex; flex-wrap:wrap; gap:6px; margin:0 0 12px; }
+    .rename-status-button { width:auto; grid-column:auto; margin:0; padding:9px 12px; }
+    .adjust-costs-button { width:auto; grid-column:auto; margin:0; padding:9px 12px; background:#b8641a; }
+    .adjust-costs-button:hover { background:#9a5214; }
+    .adjust-costs-button:disabled { background:#c9b8a6; cursor:not-allowed; }
+    .adjust-costs-dialog { width:min(520px, calc(100% - 28px)); }
+    .cost-progress-dialog { width:min(640px, calc(100% - 28px)); }
+    .cost-progress-head { display:flex; justify-content:space-between; align-items:flex-start; gap:16px; margin-bottom:14px; }
+    .cost-progress-head h2, .cost-progress-head p { margin:0; }
+    .cost-progress-head p { margin-top:4px; }
+    .cost-progress-head button { width:auto; margin:0; padding:9px 12px; }
+    .cost-progress-bar { height:8px; margin-bottom:14px; background:#e8eeea; }
+    .cost-progress-bar span { display:block; width:0; height:100%; background:var(--teal); transition:width .4s; }
+    .cost-progress-list { display:grid; max-height:55vh; overflow-y:auto; border:1px solid var(--line); }
+    .cost-progress-row { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:12px; padding:10px 14px; }
+    .cost-progress-row + .cost-progress-row { border-top:1px solid var(--line); }
+    .cost-progress-row strong { font:15px Georgia,serif; }
+    .cost-progress-row small { display:block; margin-top:2px; color:var(--muted); font:12px Arial,sans-serif; }
+    .cost-state { padding:4px 9px; font:700 10px Arial,sans-serif; letter-spacing:1px; text-transform:uppercase; white-space:nowrap; }
+    .cost-state.done { color:#0b5b37; background:#d4f0e1; }
+    .cost-state.updating { color:#075d5a; background:#d9efeb; }
+    .cost-state.offline { color:#6d7b7d; background:#e8eeea; }
+    .cost-state.needs_update { color:#8a2a12; background:#fdd9b5; }
+    .cost-progress-note { margin:12px 0 0; }
+    .cost-progress-head .cost-progress-actions { display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end; }
+    .cost-progress-row .cost-row-end { display:flex; align-items:center; gap:8px; }
+    .cost-cancel-button { width:auto; margin:0; padding:6px 10px; color:#8b2d20; background:#f7d9d3; font-size:10px; }
+    .cost-cancel-button:hover { background:#f0c3ba; }
+    .cost-cancel-button:disabled { opacity:.5; cursor:not-allowed; }
+    .adjust-costs-stats { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); border:1px solid var(--line); }
+    .adjust-costs-stats div { display:grid; gap:4px; padding:10px 12px; }
+    .adjust-costs-stats div + div { border-left:1px solid var(--line); }
+    .adjust-costs-stats span { color:var(--muted); font:700 10px Arial,sans-serif; letter-spacing:1px; text-transform:uppercase; }
+    .adjust-costs-stats strong { font:22px Georgia,serif; }
+    .adjust-costs-skip { display:flex; flex-direction:row; align-items:flex-start; gap:10px; margin:0; padding:10px 12px; background:#f8faf8; border:1px solid var(--line); cursor:pointer; }
+    .adjust-costs-skip input { width:18px; height:18px; margin:2px 0 0; flex:0 0 auto; }
+    .adjust-costs-skip span { display:grid; gap:3px; font:700 13px Arial,sans-serif; }
+    .adjust-costs-skip small { color:var(--muted); font:12px Arial,sans-serif; }
+    .adjust-costs-warning { margin:0; padding:10px 12px; color:#8a2a12; background:#fdd9b5; font:13px/1.45 Arial,sans-serif; }
+    @media (max-width:560px) { .adjust-costs-stats { grid-template-columns:1fr; } .adjust-costs-stats div + div { border-left:0; border-top:1px solid var(--line); } }
+    .product-movement-header { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; margin-bottom:14px; }
+    .product-movement-header h2, .product-movement-header p { margin:0; }
+    .product-movement-header .sub { margin-top:5px; }
+    .product-movement-close { width:auto; flex:0 0 auto; grid-column:auto; margin:0; padding:9px 12px; color:var(--ink); background:#e8eeea; }
+    .product-movement-close:hover { background:#dce5df; }
+    .product-movement-filters { grid-template-columns:minmax(0, 1fr) minmax(0, 1fr) auto auto; align-items:end; gap:10px; margin:0; }
+    .product-movement-filters .ss-open-button { height:40px; padding:0 14px; }
+    .product-movement-filters button { width:auto; grid-column:auto; margin:0; padding:11px 14px; }
+    .product-movement-status { min-height:20px; margin:12px 0 0; color:var(--muted); font:11px Arial,sans-serif; }
+    .product-movement-table-wrap { max-height:58vh; overflow:auto; margin-top:10px; border:1px solid var(--line); }
+    .movement-adjustment-dialog { width:min(500px, calc(100% - 28px)); padding:22px; color:var(--ink); background:var(--white); border:1px solid var(--line); border-radius:8px; box-shadow:0 18px 60px rgba(0,0,0,.24); }
+    .movement-adjustment-dialog::backdrop { background:rgba(15,29,28,.58); }
+    .movement-adjustment-dialog form { display:grid; grid-template-columns:1fr; gap:12px; margin:0; }
+    .movement-adjustment-dialog h2, .movement-adjustment-dialog p { margin:0; }
+    .movement-adjustment-dialog .movement-adjustment-actions { display:flex; justify-content:flex-end; gap:8px; }
+    .movement-adjustment-dialog .movement-adjustment-actions button { width:auto; grid-column:auto; margin:0; padding:11px 14px; }
+    .movement-adjustment-dialog .movement-adjustment-cancel { color:var(--ink); background:#e8eeea; }
+    .branch-stocktake-dialog { width:min(820px, calc(100% - 28px)); max-height:88vh; padding:22px; color:var(--ink); background:var(--white); border:1px solid var(--line); border-radius:8px; box-shadow:0 18px 60px rgba(0,0,0,.24); }
+    .branch-stocktake-dialog::backdrop { background:rgba(15,29,28,.58); }
+    .branch-stocktake-dialog h2, .branch-stocktake-dialog p { margin:0; }
+    .branch-stocktake-header, .branch-stocktake-actions, .stocktake-product-row { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+    .branch-stocktake-header { margin-bottom:8px; }
+    .branch-stocktake-summary { min-height:22px; margin-bottom:14px !important; color:var(--muted); font:11px/1.5 Arial,sans-serif; }
+    .branch-stocktake-counts { display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:8px; margin-bottom:14px; }
+    .branch-stocktake-count { padding:9px 10px; background:#f3f7f4; border:1px solid var(--line); border-radius:5px; }
+    .branch-stocktake-count:nth-child(1) { border-left:3px solid #18794e; }
+    .branch-stocktake-count:nth-child(2), .branch-stocktake-count:nth-child(3) { border-left:3px solid #d49a16; }
+    .branch-stocktake-count:nth-child(4) { border-left:3px solid #c74337; }
+    .branch-stocktake-count span { display:block; color:var(--muted); font:700 10px Arial,sans-serif; text-transform:uppercase; }
+    .branch-stocktake-count strong { display:block; margin-top:4px; font:600 16px Georgia,serif; }
+    .branch-stocktake-dialog .stocktake-search { margin-bottom:10px; }
+    .stocktake-product-list { max-height:42vh; overflow:auto; border:1px solid var(--line); border-radius:5px; }
+    .stocktake-product-row { min-height:58px; padding:9px 12px; border-bottom:1px solid var(--line); }
+    .stocktake-product-row:last-child { border-bottom:0; }
+    .stocktake-product-name { min-width:0; overflow-wrap:anywhere; font:600 12px Arial,sans-serif; }
+    .stocktake-product-detail { display:block; margin-top:4px; color:var(--muted); font:11px Arial,sans-serif; }
+    .stocktake-product-state { display:flex; flex:0 0 auto; align-items:center; gap:9px; }
+    .stocktake-state { padding:5px 8px; color:var(--muted); background:#eef2ef; border-radius:4px; font:700 10px Arial,sans-serif; text-transform:uppercase; }
+    .stocktake-state.state-completed { color:#17633f; background:#e3f3e9; }
+    .stocktake-state.state-in_progress, .stocktake-state.state-pending { color:#805500; background:#fff1c2; }
+    .stocktake-state.state-failed { color:#a33229; background:#fde8e5; }
+    .stocktake-state.state-cancelled { color:#687675; }
+    .branch-stocktake-dialog button { width:auto; grid-column:auto; margin:0; padding:10px 13px; }
+    .branch-stocktake-dialog .stocktake-cancel-product { padding:7px 9px; background:#9c352b; }
+    .branch-stocktake-dialog .stocktake-cancel-product:hover { background:#76271f; }
+    .branch-stocktake-actions { justify-content:flex-end; margin-top:14px; }
+    .branch-stocktake-close { color:var(--ink); background:#e8eeea; }
+    .empty { margin:0; padding:18px 0 4px; color:var(--muted); font:11px Arial,sans-serif; }
+    .movement-table { width:100%; border-collapse:collapse; min-width:620px; }
+    .movement-table th { padding:11px 13px; color:var(--muted); border-bottom:1px solid var(--line); text-align:left; font:700 10px Arial,sans-serif; letter-spacing:.8px; text-transform:uppercase; }
+    .movement-table td { padding:13px; border-bottom:1px solid var(--line); font:11px Arial,sans-serif; }
+    .movement-table tr:last-child td { border-bottom:0; }
+    .movement-table .received { color:var(--teal-dark); font-weight:700; }
+    .movement-table .sold { color:#a53b2e; font-weight:700; }
+    .movement-table .stocktake { color:#7048a8; font-weight:700; }
+    .movement-table .maintained { color:#596579; font-weight:700; }
+    .movement-table .adjusted { color:#596579; font-weight:700; }
+    .movement-table small { display:block; margin-top:3px; color:var(--muted); font:10px Arial,sans-serif; }
+    .transfer-table { width:100%; border-collapse:collapse; min-width:760px; }
+    .transfer-table th { padding:11px 13px; color:var(--muted); border-bottom:1px solid var(--line); text-align:left; font:700 10px Arial,sans-serif; letter-spacing:.8px; text-transform:uppercase; }
+    .transfer-table td { padding:13px; border-bottom:1px solid var(--line); font:11px Arial,sans-serif; }
+    .transfer-table tr:last-child td { border-bottom:0; }
+    .transfer-status { display:inline-block; padding:5px 8px; color:#176342; background:#dff2e7; font:700 10px Arial,sans-serif; letter-spacing:.8px; text-transform:uppercase; }
+    .transfer-status.processing { color:#78570b; background:#fff1c7; }
+    .transfer-status.failed { color:#a53b2e; background:#f9dfda; }
+    .transfer-queue { margin-top:12px; border:1px solid var(--line); background:#fbfaf6; }
+    .transfer-queue:empty { display:none; }
+    .transfer-queue-item { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 12px; border-bottom:1px solid var(--line); font:11px Arial,sans-serif; }
+    .transfer-queue-item:last-child { border-bottom:0; }
+    .transfer-queue-product { color:var(--ink); font-weight:700; }
+    .transfer-queue-detail { color:var(--muted); font-size:11px; }
+    .transfer-queue-state { flex:none; padding:4px 7px; color:#78570b; background:#fff1c7; font:700 10px Arial,sans-serif; letter-spacing:.6px; text-transform:uppercase; }
+    .transfer-queue-state.sending { color:#176342; background:#dff2e7; }
+    .notice { min-height:22px; margin-top:14px; font:11px/1.4 Arial,sans-serif; }
+    .notice.ok { color:var(--teal-dark); } .notice.error { color:#a53b2e; }
+    .section-jump-button { display:none; position:fixed; right:24px; bottom:24px; z-index:20; width:auto; margin:0; padding:12px 16px; color:#fff; background:var(--teal-dark); border:1px solid rgba(255,255,255,.35); border-radius:999px; box-shadow:0 10px 24px rgba(28,62,54,.2); grid-column:auto; }
+    .section-jump-button.visible { display:block; }
+    .section-jump-button:hover { background:var(--coral); }
+    #products-panel, #stock-activity-panel { scroll-margin-top:24px; }
+    @media (max-width:760px) {
+      header { display:grid; gap:16px; margin-top:22px; padding:21px 14px 15px; }
+      h1 { font-size:26px; white-space:normal; }
+      .nav { justify-content:flex-start; gap:3px; margin-top:0; }
+      .nav-link, .logout-button { font-size:9px; }
+      .nav-link { padding:9px 8px; }
+      .logout-button { padding:9px 8px; }
+      main { padding:0 12px 32px; }
+      .intro { font-size:11px; }
+      .workspace { grid-template-columns:minmax(0, 1fr); gap:12px; }
+      .panel, .panel-wide { grid-column:auto; padding:16px; }
+      #products-panel { width:100%; justify-self:stretch; }
+      h2 { font-size:18px; }
+      .sub { font-size:11px; margin-bottom:16px; }
+      form, .transfer-panel .transfer-form { grid-template-columns:1fr; gap:11px; }
+      input, select { height:44px; font-size:15px; }
+      button, .transfer-panel .transfer-form button { width:100%; min-height:44px; grid-column:1/-1; margin-top:0; }
+      .branch-load-row { flex-direction:column; align-items:stretch; gap:10px; margin-bottom:16px; }
+      .branch-load-actions { flex-direction:column; gap:8px; }
+      .branch-load-actions button { width:100%; }
+      .transfer-panel { padding:16px; }
+      .transfer-panel .transfer-form, .branch-product-form-wrap .transfer-form, .branch-price-form { grid-template-columns:minmax(0,1fr); gap:11px; }
+      .transfer-panel .transfer-form button, .branch-product-form-wrap .transfer-form button, .branch-price-form button { width:100%; grid-column:1/-1; }
+      .toggle-row { flex-direction:column; align-items:stretch; gap:9px; margin:10px 0 14px; }
+      .toggle-button { width:100%; min-width:0; }
+      .browser-heading { display:block; }
+      .browser-actions { display:grid; grid-template-columns:1fr; gap:10px; justify-content:stretch; }
+      .highlight-tools { flex-wrap:wrap; }
+      .toolbar-row { grid-template-columns:1fr; gap:8px; padding:12px; }
+      .toolbar-items > * { width:100%; }
+      .highlight-chip, .low-price-limit { height:44px; min-height:44px; }
+      .price-chip-group { flex:1; }
+      .price-chip-group .highlight-chip { flex:1; justify-content:center; }
+      .activity-branch-label, .activity-date-label { display:flex; flex-direction:column; align-items:stretch; gap:6px; white-space:normal; }
+      .activity-branch-label select, .activity-date-label input { width:100%; min-width:0; }
+      .catalog-status { display:block; margin-top:8px; font-size:11px; }
+      .stock-table, .movement-table, .transfer-table { font-size:10px; }
+      .stock-table th, .stock-table td, .movement-table th, .movement-table td, .transfer-table th, .transfer-table td { padding:10px 9px; }
+      .stock-table .product-name { font-size:12px; }
+      .section-jump-button { right:12px; bottom:12px; }
+      .branch-stocktake-dialog { padding:16px; }
+      .branch-stocktake-counts { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+      .stocktake-product-row { align-items:flex-start; }
+      .stocktake-product-state { flex-direction:column; align-items:flex-end; }
+      .product-movement-dialog { padding:16px; }
+      .product-movement-filters { grid-template-columns:1fr 1fr; }
+      .product-movement-filters button { width:100%; grid-column:1/-1; }
+    }
+  </style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div class="page-title"><p class="eyebrow">TheVillage operations</p><h1>Main stock</h1></div>
+    <nav class="nav" aria-label="Main navigation"><a class="nav-link" href="/stock/" aria-current="page">Main stock</a><a class="nav-link" href="/stock/product-matrix/">Branch stock matrix</a><a class="nav-link" href="/stock/movement-adjustments/">Movement adjustments</a><a class="nav-link" href="/stock/movements/history/">Product movements</a><a class="nav-link" href="/stock/restore/">Branch restore</a><a class="nav-link" href="/products/deleted/">Deleted products</a><a class="nav-link" href="/products/renamed/">Renamed products</a><a class="nav-link" href="/">Sale control</a><a class="nav-link" href="/history/">Cancellation history</a><a class="nav-link" href="/stock/settings/">Settings</a>{% if user.is_superuser %}<a class="nav-link" href="/users/">User accounts</a>{% endif %}<form method="post" action="/logout/" class="logout-form">{% csrf_token %}<button type="submit" class="logout-button">Sign out</button></form></nav>
+  </header>
+  <main>
+    <p class="intro">Update central stock or send stock to a connected branch.</p>
+    <section class="workspace">
+      <div class="stock-actions">
+      <div class="panel">
+        <h2>Update main stock</h2>
+        <p class="sub">Enter the exact stock-take value for this product.</p>
+        <form id="main-stock-form">
+          <label class="product-picker">Product<input id="main-stock-search" type="search" autocomplete="off" required placeholder="Type product name"><datalist id="main-stock-products"></datalist><div id="main-stock-product-options" class="product-picker-options" role="listbox"></div></label>
+          <input id="main-stock-product" type="hidden"><input id="main-stock-name" type="hidden">
+          <label>Stock-take value<input id="main-stock-quantity" type="number" min="0" step="1" required placeholder="Enter current stock"></label>
+          <label>Reference<input id="main-stock-reference" type="text" maxlength="255" required placeholder="Why is this stock take being done?"></label>
+          <button id="main-stock-submit" type="submit">Update main stock</button>
+        </form>
+        <div id="main-stock-notice" class="notice" role="status"></div>
+        <div id="main-stock-queue" class="transfer-queue" aria-live="polite" aria-label="Movement adjustments waiting to be applied"></div>
+      </div>
+      <div class="panel transfer-panel branch-data-card" data-branch-loading-card>
+        <div class="branch-load-row">
+          <div class="selected-branch">
+            <span>Selected branch</span>
+            <span id="selected-branch-name" class="selected-branch-name">Loading branches...</span>
+          </div>
+          <label class="branch-selector">Select branch<select id="selected-branch" required><option value="">Loading branches...</option></select></label>
+          <a id="hidden-branches-note" class="hidden-branches-note" href="/stock/settings/" title="Choose which branches appear here" hidden></a>
+          <div class="branch-load-actions">
+            <button id="load-stock-button" class="load-stock-button" type="button">Load stock</button>
+            <button id="refresh-stock-button" class="refresh-stock-button" type="button">Refresh figures</button>
+            <button id="branch-stocktake-button" type="button" disabled>Adjust all product movements</button>
+            <button id="adjustment-reports-button" type="button" title="Before and after balances of each movement adjustment">Adjustment reports</button>
+          </div>
+        </div>
+        <section class="transfer-section">
+          <div class="transfer-section-heading"><h2>Send stock to branch</h2><p class="sub">Filter and select a Main POS product, then enter the quantity to send.</p></div>
+          <form id="transfer-form" class="transfer-form">
+            <label class="product-picker">Product<input id="transfer-search" type="search" autocomplete="off" required placeholder="Type to filter products"><datalist id="transfer-products"></datalist><div id="transfer-product-options" class="product-picker-options" role="listbox"></div></label>
+            <input id="transfer-product" type="hidden"><input id="transfer-name" type="hidden">
+            <label>Quantity<input id="transfer-quantity" type="number" min="1" step="1" required></label>
+            <button id="transfer-submit" type="submit">Send stock to branch</button>
+          </form>
+          <div id="transfer-notice" class="notice" role="status"></div>
+          <div id="transfer-queue" class="transfer-queue" aria-live="polite" aria-label="Transfers waiting to be sent"></div>
+        </section>
+        <div class="toggle-row">
+          <span class="toggle-label">New branch product fields</span>
+          <button id="branch-product-toggle" class="toggle-button" type="button" aria-pressed="false">Turn on new product fields</button>
+        </div>
+        <div id="branch-product-form-wrap" class="branch-product-form-wrap">
+          <form id="branch-product-form" class="transfer-form">
+            <label>Product name<input id="branch-product-name" type="text" maxlength="250" required placeholder="Product name"></label>
+            <label>Product ID<input id="branch-product-id" type="number" min="12100000" max="2147483647" step="1" required placeholder="Loading next ID..."><small id="branch-product-last-id" class="field-hint"></small></label>
+            <label>Product code<input id="branch-product-code" type="text" maxlength="50" value="12100001" readonly></label>
+            <label>Barcode<input id="branch-product-barcode" type="text" maxlength="100" placeholder="Optional barcode"></label>
+            <label>Opening quantity<input id="branch-product-quantity" type="number" value="0" disabled></label>
+            <label>Cost price<input id="branch-product-cost" type="number" min="0.01" step="0.01" required placeholder="0.00"></label>
+            <label>Selling price<input id="branch-product-price" type="number" min="0" step="0.01" required placeholder="0.00"></label>
+            <label>Tax rate (%)<input id="branch-product-tax-rate" type="number" min="0" max="100" step="0.01" value="0"></label>
+            <button id="branch-product-submit" type="submit">Create branch product</button>
+          </form>
+          <div id="branch-product-notice" class="notice" role="status"></div>
+        </div>
+        <section class="transfer-section branch-price-section">
+          <div class="transfer-section-heading"><h2>Update branch price</h2><p class="sub">Select a branch product and enter its new cost price or selling price. The cost price is saved the same at all branches.</p></div>
+          <form id="branch-price-form" class="transfer-form branch-price-form">
+            <label class="product-picker">Product<input id="branch-price-search" type="search" autocomplete="off" required placeholder="Type to filter branch products"><datalist id="branch-price-products"></datalist><div id="branch-price-product-options" class="product-picker-options" role="listbox"></div></label>
+            <input id="branch-price-product" type="hidden"><input id="branch-price-name" type="hidden">
+            <label>Current cost price<input id="branch-current-cost" class="locked-field" type="text" readonly tabindex="-1" aria-readonly="true" placeholder="Select a branch product"></label>
+            <label>New cost price<input id="branch-cost-input" type="number" min="0" step="0.01" placeholder="Same for all branches"></label>
+            <label>Current branch price<input id="branch-current-price" class="locked-field" type="text" readonly tabindex="-1" aria-readonly="true" placeholder="Select a branch product"></label>
+            <label>New branch price<input id="branch-price-input" type="number" min="0" step="0.01" placeholder="Current price appears after selecting a product"></label>
+            <button id="branch-price-submit" type="submit">Save prices</button>
+          </form>
+          <div id="branch-price-notice" class="notice" role="status"></div>
+        </section>
+      </div>
+      </div>
+      <div id="products-panel" class="panel panel-wide product-browser branch-data-card" data-branch-loading-card>
+        <div class="products-heading"><div class="products-title"><h2>Branch products</h2><span id="product-catalog-status" class="catalog-status">Select a branch to load products.</span></div><div class="products-toolbar"><div class="toolbar-row" role="group" aria-label="Highlight products"><span class="toolbar-label">Highlight</span><div class="highlight-tools"><button id="highlight-duplicates" class="highlight-chip" type="button" aria-pressed="false" title="Highlight products that share a name"><span class="chip-dot" aria-hidden="true"></span>Same names<span class="chip-count" data-chip-count>0</span></button><div class="price-chip-group"><button id="highlight-low-prices" class="highlight-chip" type="button" aria-pressed="false" title="Highlight products priced at or under the limit"><span class="chip-dot" aria-hidden="true"></span>Low prices<span class="chip-count" data-chip-count>0</span></button><label class="low-price-limit">&le;<input id="low-price-limit" type="number" min="0" step="0.01" value="0.50" aria-label="Low price limit"></label></div><button id="highlight-cost-above" class="highlight-chip" type="button" aria-pressed="false" title="Products whose cost price is more than the selling price are highlighted; press to list them first"><span class="chip-dot" aria-hidden="true"></span>Cost above price<span class="chip-count" data-chip-count>0</span></button><button id="highlight-zero-cost" class="highlight-chip" type="button" aria-pressed="false" title="Highlight products whose cost price is 0.00"><span class="chip-dot" aria-hidden="true"></span>Zero cost<span class="chip-count" data-chip-count>0</span></button><div class="moved-chip-group"><button id="highlight-moved" class="highlight-chip" type="button" aria-pressed="false" title="List the products that had TheVillage movement (new stock, sold, sent, maintained, adjusted) on the movement date first, then the rest"><span class="chip-dot" aria-hidden="true"></span>Moved on date<span class="chip-count" data-chip-count>0</span></button><label class="moved-date-label">on<input id="product-movement-date" type="date" aria-label="Movement date"></label><button id="moved-date-yesterday" class="moved-date-quick" type="button">Yesterday</button><button id="moved-date-today" class="moved-date-quick" type="button">Today</button></div></div></div><div class="toolbar-row" role="group" aria-label="Cost prices"><span class="toolbar-label">Cost prices</span><div class="toolbar-items"><button id="cost-progress-open" class="rename-status-button refresh-stock-button" type="button" title="See which branches have applied the new cost prices">Cost updates</button><button id="adjust-all-costs" class="adjust-costs-button" type="button" disabled title="Use this branch's cost prices at all the other branches">Adjust all cost prices</button></div></div><div class="toolbar-row" role="group" aria-label="View"><span class="toolbar-label">View</span><div class="toolbar-items"><button id="rename-status-open" class="rename-status-button refresh-stock-button" type="button" title="See which branches have received renamed products">Renames</button></div></div></div></div>
+        <label>Search products<input id="branch-product-search" type="search" placeholder="Search products by name, code, or barcode" autocomplete="off"></label>
+        <div id="branch-products" class="stock-table-wrap"><p class="empty">Select a branch to see its products.</p></div>
+      </div>
+      <div id="stock-activity-panel" class="panel panel-wide branch-data-card" data-branch-loading-card>
+        <div class="browser-heading"><div><h2>Stock activity</h2><p class="sub">The newest stock movements for the selected branch.</p><a id="transfer-history-link" class="movement-history-link" href="/stock/transfers/history/">View transfer history</a></div><div class="browser-actions"><label class="activity-branch-label">Branch<select id="activity-branch"><option value="">Select branch</option></select></label><label class="activity-date-label">Date<input id="activity-date" type="date"></label><span id="movement-status" class="catalog-status">Select a branch.</span></div></div>
+        <div id="stock-movements" class="stock-table-wrap"><p class="empty">Loading stock activity...</p></div>
+      </div>
+      <div class="panel panel-wide">
+        <div class="browser-heading"><div><h2>Stock transfer log</h2><p class="sub">Every transfer sent from main stock to a branch.</p></div><div class="browser-actions"><label class="activity-date-label">Date<input id="transfer-log-date" type="date"></label><button id="clear-transfer-date" class="refresh-stock-button" type="button">Clear date</button><span id="transfer-status" class="catalog-status">Loading transfers...</span></div></div>
+        <div id="stock-transfers" class="stock-table-wrap"><p class="empty">Loading transfer log...</p></div>
+      </div>
+    </section>
+    <dialog id="cost-progress-dialog" class="product-movement-dialog cost-progress-dialog" aria-labelledby="cost-progress-title">
+      <div class="cost-progress-head"><div><h2 id="cost-progress-title">Cost price updates</h2><p id="cost-progress-summary" class="sub">Loading branches...</p></div><div class="cost-progress-actions"><button id="cost-progress-cancel-all" class="cost-cancel-button" type="button" hidden>Cancel all waiting</button><button id="cost-progress-close" class="product-delete-cancel" type="button">Close</button></div></div>
+      <div class="cost-progress-bar" aria-hidden="true"><span id="cost-progress-fill"></span></div>
+      <div id="cost-progress-list" class="cost-progress-list"></div>
+      <p class="sub cost-progress-note">A branch is done once its POS has written the new cost prices into Quantum and reported them back. Updates every 5 seconds while this is open.</p>
+    </dialog>
+    <dialog id="adjust-costs-dialog" class="movement-adjustment-dialog adjust-costs-dialog" aria-labelledby="adjust-costs-title">
+      <form id="adjust-costs-form">
+        <h2 id="adjust-costs-title">Adjust all cost prices</h2>
+        <p class="sub">Use the cost prices from <strong id="adjust-costs-branch"></strong> at all the other branches. Each branch applies them on its next sync.</p>
+        <div class="adjust-costs-stats"><div><span>Products with a cost</span><strong id="adjust-costs-total">0</strong></div><div><span>Cost is 0.00</span><strong id="adjust-costs-zero">0</strong></div><div><span>Will be copied</span><strong id="adjust-costs-copy">0</strong></div></div>
+        <label class="adjust-costs-skip"><input id="adjust-costs-skip-zero" type="checkbox" checked><span>Skip products with zero cost<small>The other branches keep their own cost for these.</small></span></label>
+        <p id="adjust-costs-warning" class="adjust-costs-warning" hidden></p>
+        <div class="movement-adjustment-actions"><button id="adjust-costs-cancel" class="movement-adjustment-cancel" type="button">Cancel</button><button id="adjust-costs-submit" class="adjust-costs-button" type="submit">Copy to all branches</button></div>
+        <p id="adjust-costs-status" class="notice" role="status"></p>
+      </form>
+    </dialog>
+    <dialog id="product-delete-dialog" class="product-delete-dialog" aria-labelledby="product-delete-title">
+      <form id="product-delete-form">
+        <h2 id="product-delete-title">Confirm product deletion</h2>
+        <p id="product-delete-description" class="sub"></p>
+        <label>Your account password<input id="product-delete-password" type="password" autocomplete="current-password" required></label>
+        <div class="product-delete-actions"><button id="product-delete-cancel" class="product-delete-cancel" type="button">Cancel</button><button type="submit">Delete product</button></div>
+        <p id="product-delete-status" class="notice" role="status"></p>
+      </form>
+    </dialog>
+    <dialog id="product-rename-dialog" class="product-delete-dialog" aria-labelledby="product-rename-title">
+      <form id="product-rename-form">
+        <h2 id="product-rename-title">Rename product</h2>
+        <p id="product-rename-description" class="sub"></p>
+        <label>New product name<input id="product-rename-name" type="text" maxlength="250" autocomplete="off" required></label>
+        <div class="product-delete-actions"><button id="product-rename-cancel" class="product-delete-cancel" type="button">Cancel</button><button type="submit">Save name</button></div>
+        <p id="product-rename-status" class="notice" role="status"></p>
+      </form>
+    </dialog>
+    <dialog id="rename-status-dialog" class="product-movement-dialog rename-status-dialog" aria-labelledby="rename-status-title">
+      <div class="product-movement-header"><div><h2 id="rename-status-title">Renamed products</h2><p id="rename-status-sub" class="sub">Where each new name has reached the branch POS.</p></div><button id="rename-status-close" class="product-movement-close" type="button">Close</button></div>
+      <div class="rename-legend"><span class="rename-branch updated">Updated on POS</span><span class="rename-branch waiting">Online, updating</span><span class="rename-branch offline">Offline, updates when it reconnects</span></div>
+      <div id="rename-status-list" class="rename-status-list"></div>
+      <p id="rename-status-message" class="product-movement-status" role="status"></p>
+    </dialog>
+    <dialog id="movement-adjustment-confirm-dialog" class="movement-adjustment-dialog" aria-labelledby="movement-adjustment-confirm-title">
+      <form id="movement-adjustment-confirm-form">
+        <h2 id="movement-adjustment-confirm-title">Confirm movement adjustment</h2>
+        <p id="movement-adjustment-confirm-description" class="sub"></p>
+        <label>Reference<input id="movement-adjustment-reference" type="text" maxlength="255" required placeholder="Why is this stock take being done?"></label>
+        <label>Your login PIN / account password<input id="movement-adjustment-pin" type="password" autocomplete="current-password" required></label>
+        <div class="movement-adjustment-actions"><button id="movement-adjustment-cancel" class="movement-adjustment-cancel" type="button">Cancel</button><button id="movement-adjustment-submit" type="submit">Confirm adjustment</button></div>
+        <p id="movement-adjustment-confirm-status" class="notice" role="status"></p>
+      </form>
+    </dialog>
+    <dialog id="adjustment-report-dialog" class="adjustment-report-dialog" aria-labelledby="adjustment-report-title">
+      <div class="adjustment-report-header"><div><h2 id="adjustment-report-title">Movement adjustment report</h2><p id="adjustment-report-branch" class="sub"></p></div><button id="adjustment-report-close" class="branch-stocktake-close" type="button">Close</button></div>
+      <div class="adjustment-report-controls">
+        <label>Adjustment date<select id="adjustment-report-date"><option value="">Loading...</option></select></label>
+        <label>Filter products<input id="adjustment-report-filter" type="search" placeholder="Search product name or ID"></label>
+        <label class="adjustment-report-only"><input id="adjustment-report-changed" type="checkbox">Only changed</label>
+      </div>
+      <p id="adjustment-report-summary" class="adjustment-report-summary" role="status" aria-live="polite"></p>
+      <form id="adjustment-fix-form" class="adjustment-fix" hidden>
+        <p><strong>Sales undone by this adjustment?</strong> Adjustments done before POSViewer 1.49 set each product to the balance saved when the button was pressed, so anything sold while it waited was added back (41 in stock, adjustment set 42). Work out the corrections from each product's movement just before this adjustment, check them, then apply.</p>
+        <div class="adjustment-fix-row"><button id="adjustment-fix-preview" type="button">Work out corrections</button></div>
+        <div id="adjustment-fix-preview-table"></div>
+        <div id="adjustment-fix-apply" class="adjustment-fix-row" hidden><label>Your PIN<input id="adjustment-fix-pin" type="password" autocomplete="current-password" required></label><button id="adjustment-fix-submit" type="submit">Apply corrections</button></div>
+        <p id="adjustment-fix-status" class="adjustment-fix-status" role="status" aria-live="polite"></p>
+      </form>
+      <div id="adjustment-report-table" class="adjustment-report-table-wrap"></div>
+    </dialog>
+    <dialog id="branch-stocktake-dialog" class="branch-stocktake-dialog" aria-labelledby="branch-stocktake-title">
+      <div class="branch-stocktake-header"><h2 id="branch-stocktake-title">Movement adjustment progress</h2><span id="branch-stocktake-branch" class="catalog-status"></span></div>
+      <p id="branch-stocktake-summary" class="branch-stocktake-summary" role="status" aria-live="polite">Preparing movement adjustments...</p>
+      <div class="branch-stocktake-counts" aria-label="Movement adjustment product counts">
+        <div class="branch-stocktake-count"><span>Done</span><strong id="stocktake-done-count">0</strong></div>
+        <div class="branch-stocktake-count"><span>In progress</span><strong id="stocktake-progress-count">0</strong></div>
+        <div class="branch-stocktake-count"><span>Pending</span><strong id="stocktake-pending-count">0</strong></div>
+        <div class="branch-stocktake-count"><span>Failed</span><strong id="stocktake-failed-count">0</strong></div>
+        <div class="branch-stocktake-count"><span>Cancelled</span><strong id="stocktake-cancelled-count">0</strong></div>
+      </div>
+      <label class="stocktake-search">Filter products<input id="stocktake-product-filter" type="search" placeholder="Search product name or ID"></label>
+      <div id="stocktake-product-list" class="stocktake-product-list" role="list"></div>
+      <div class="branch-stocktake-actions"><button id="stocktake-cancel-all" type="button">Cancel all pending</button><button id="stocktake-close" class="branch-stocktake-close" type="button">Close</button></div>
+    </dialog>
+    <dialog id="set-stock-dialog" class="set-stock-dialog" aria-labelledby="set-stock-title">
+      <form id="set-stock-form">
+        <h2 id="set-stock-title">Set stock</h2>
+        <p id="set-stock-product" class="sub"></p>
+        <div class="set-stock-now"><div><span>Branch balance</span><strong id="set-stock-branch">-</strong></div><div><span>Movement balance</span><strong id="set-stock-movement">-</strong></div></div>
+        <label>Counted quantity<input id="set-stock-quantity" type="number" min="0" step="1" required></label>
+        <label>Reference<input id="set-stock-reference" type="text" maxlength="255" required placeholder="Why is this stock take being done?"></label>
+        <label>Your PIN<input id="set-stock-pin" type="password" autocomplete="current-password" required></label>
+        <p class="set-stock-note">The branch sets both its stock and its movement in Quantum to exactly this number on its next sync. Sales made before that are not counted, so enter what is on the shelf now.</p>
+        <p id="set-stock-status" class="set-stock-status" role="status" aria-live="polite"></p>
+        <div class="set-stock-actions"><button id="set-stock-cancel" type="button" class="branch-stocktake-close">Cancel</button><button id="set-stock-submit" type="submit">Set stock</button></div>
+      </form>
+    </dialog>
+    <dialog id="product-movement-dialog" class="product-movement-dialog" aria-labelledby="product-movement-title">
+      <div class="product-movement-header"><div><h2 id="product-movement-title">Product movements</h2><p id="product-movement-subtitle" class="sub"></p></div><button id="product-movement-close" class="product-movement-close" type="button">Close</button></div>
+      <form id="product-movement-filters" class="product-movement-filters">
+        <label>From date<input id="product-movement-from" type="date"></label>
+        <label>To date<input id="product-movement-to" type="date"></label>
+        <button id="product-sales-summary-open" type="button">Sales summary</button>
+        <button type="submit">Filter movements</button>
+      </form>
+      <p id="product-movement-status" class="product-movement-status" role="status" aria-live="polite"></p>
+      <div id="product-movement-table" class="product-movement-table-wrap"><p class="empty">Select a product to view movements.</p></div>
+    </dialog>
+  </main>
+</div>
+<button id="section-jump-button" class="section-jump-button" type="button" aria-label="Go to stock activity">Stock activity</button>
+{% include 'thevillage/_sales_summary.html' %}
+<script>
+  const selectedBranch = document.querySelector('#selected-branch');
+  const loadStockButton = document.querySelector('#load-stock-button');
+  const branchStocktakeButton = document.querySelector('#branch-stocktake-button');
+  const selectedBranchKey = 'thevillage-selected-branch';
+  const productCatalogStatus = document.querySelector('#product-catalog-status');
+  const refreshStockButton = document.querySelector('#refresh-stock-button');
+  const branchProductSearch = document.querySelector('#branch-product-search');
+  const highlightDuplicatesButton = document.querySelector('#highlight-duplicates');
+  const highlightLowPricesButton = document.querySelector('#highlight-low-prices');
+  const lowPriceLimitInput = document.querySelector('#low-price-limit');
+  const highlightCostAboveButton = document.querySelector('#highlight-cost-above');
+  const adjustAllCostsButton = document.querySelector('#adjust-all-costs');
+  const highlightZeroCostButton = document.querySelector('#highlight-zero-cost');
+  const highlightMovedButton = document.querySelector('#highlight-moved');
+  const adjustCostsDialog = document.querySelector('#adjust-costs-dialog');
+  const adjustCostsForm = document.querySelector('#adjust-costs-form');
+  const adjustCostsSkipZero = document.querySelector('#adjust-costs-skip-zero');
+  const adjustCostsSubmit = document.querySelector('#adjust-costs-submit');
+  const adjustCostsStatus = document.querySelector('#adjust-costs-status');
+  const adjustCostsWarning = document.querySelector('#adjust-costs-warning');
+  let highlightDuplicates = false;
+  let highlightLowPrices = false;
+  let highlightCostAbove = false;
+  let highlightZeroCost = false;
+  let highlightMoved = false;
+  const productMovementDate = document.querySelector('#product-movement-date');
+  const branchProducts = document.querySelector('#branch-products');
+  const productDeleteDialog = document.querySelector('#product-delete-dialog');
+  const productDeleteForm = document.querySelector('#product-delete-form');
+  const productDeletePassword = document.querySelector('#product-delete-password');
+  const productDeleteDescription = document.querySelector('#product-delete-description');
+  const productDeleteStatus = document.querySelector('#product-delete-status');
+  const productDeleteCancel = document.querySelector('#product-delete-cancel');
+  const productRenameDialog = document.querySelector('#product-rename-dialog');
+  const productRenameForm = document.querySelector('#product-rename-form');
+  const productRenameName = document.querySelector('#product-rename-name');
+  const productRenameDescription = document.querySelector('#product-rename-description');
+  const productRenameStatus = document.querySelector('#product-rename-status');
+  const productRenameCancel = document.querySelector('#product-rename-cancel');
+  let pendingProductRename = null;
+  const renameStatusDialog = document.querySelector('#rename-status-dialog');
+  const renameStatusList = document.querySelector('#rename-status-list');
+  const renameStatusMessage = document.querySelector('#rename-status-message');
+  const renameStatusTitle = document.querySelector('#rename-status-title');
+  let renameStatusProductId = null;
+  let renameStatusTimer = null;
+  const productMovementDialog = document.querySelector('#product-movement-dialog');
+  const productMovementTitle = document.querySelector('#product-movement-title');
+  const productMovementSubtitle = document.querySelector('#product-movement-subtitle');
+  const productMovementForm = document.querySelector('#product-movement-filters');
+  const productMovementFrom = document.querySelector('#product-movement-from');
+  const productMovementTo = document.querySelector('#product-movement-to');
+  const productMovementStatus = document.querySelector('#product-movement-status');
+  const productMovementTable = document.querySelector('#product-movement-table');
+  const productMovementClose = document.querySelector('#product-movement-close');
+  let selectedProductMovement = null;
+  let productMovementRequestId = 0;
+  const movementAdjustmentConfirmDialog = document.querySelector('#movement-adjustment-confirm-dialog');
+  const movementAdjustmentConfirmForm = document.querySelector('#movement-adjustment-confirm-form');
+  const movementAdjustmentConfirmDescription = document.querySelector('#movement-adjustment-confirm-description');
+  const movementAdjustmentPin = document.querySelector('#movement-adjustment-pin');
+  const movementAdjustmentConfirmStatus = document.querySelector('#movement-adjustment-confirm-status');
+  const movementAdjustmentSubmit = document.querySelector('#movement-adjustment-submit');
+  const branchStocktakeDialog = document.querySelector('#branch-stocktake-dialog');
+  const branchStocktakeBranch = document.querySelector('#branch-stocktake-branch');
+  const branchStocktakeSummary = document.querySelector('#branch-stocktake-summary');
+  const branchStocktakeFilter = document.querySelector('#stocktake-product-filter');
+  const branchStocktakeProductList = document.querySelector('#stocktake-product-list');
+  const branchStocktakeCancelAll = document.querySelector('#stocktake-cancel-all');
+  let currentStocktakeBatchId = '';
+  let currentStocktakeBranch = '';
+  let currentStocktakeProducts = [];
+  let currentStocktakeSkipped = {pending: 0, negativeZeroed: 0};
+  let pendingMovementAdjustment = null;
+  let stocktakePollingTimer = null;
+  let stocktakeProgressLoading = false;
+  let stocktakeBatchRunning = false;
+  let stocktakeProductRenderKey = '';
+  let pendingProductDeletion = null;
+  const stockMovements = document.querySelector('#stock-movements');
+  const productsPanel = document.querySelector('#products-panel');
+  const stockActivityPanel = document.querySelector('#stock-activity-panel');
+  const sectionJumpButton = document.querySelector('#section-jump-button');
+  const activityBranch = document.querySelector('#activity-branch');
+  const transferHistoryLink = document.querySelector('#transfer-history-link');
+  const activityDate = document.querySelector('#activity-date');
+  const selectedBranchName = document.querySelector('#selected-branch-name');
+  const movementStatus = document.querySelector('#movement-status');
+  const stockTransfers = document.querySelector('#stock-transfers');
+  const branchLoadingCards = [...document.querySelectorAll('[data-branch-loading-card]')];
+  const transferStatus = document.querySelector('#transfer-status');
+  const transferLogDate = document.querySelector('#transfer-log-date');
+  const mainStockForm = document.querySelector('#main-stock-form');
+  const mainStockNotice = document.querySelector('#main-stock-notice');
+  const mainStockSubmit = document.querySelector('#main-stock-submit');
+  const mainStockQueueList = document.querySelector('#main-stock-queue');
+  const transferForm = document.querySelector('#transfer-form');
+  const transferNotice = document.querySelector('#transfer-notice');
+  const transferSubmit = document.querySelector('#transfer-submit');
+  const transferQueueList = document.querySelector('#transfer-queue');
+  const branchProductForm = document.querySelector('#branch-product-form');
+  const branchProductToggle = document.querySelector('#branch-product-toggle');
+  const branchProductFormWrap = document.querySelector('#branch-product-form-wrap');
+  const branchProductId = document.querySelector('#branch-product-id');
+  const branchProductCode = document.querySelector('#branch-product-code');
+  const branchProductSubmit = document.querySelector('#branch-product-submit');
+  const branchProductNotice = document.querySelector('#branch-product-notice');
+  const branchPriceForm = document.querySelector('#branch-price-form');
+  const branchPriceSearch = document.querySelector('#branch-price-search');
+  const branchPriceProductOptions = document.querySelector('#branch-price-product-options');
+  const branchPriceProduct = document.querySelector('#branch-price-product');
+  const branchPriceName = document.querySelector('#branch-price-name');
+  const branchPriceProducts = document.querySelector('#branch-price-products');
+  const branchCurrentPrice = document.querySelector('#branch-current-price');
+  const branchPriceInput = document.querySelector('#branch-price-input');
+  const branchCurrentCost = document.querySelector('#branch-current-cost');
+  const branchCostInput = document.querySelector('#branch-cost-input');
+  const branchPriceSubmit = document.querySelector('#branch-price-submit');
+  const branchPriceNotice = document.querySelector('#branch-price-notice');
+  let branchCatalogProducts = [];
+  let branchCatalogSince = '';
+  let branchCatalogSinceBranch = '';
+  let branchProductsLoading = false;
+  let branchProductsRequestId = 0;
+  let branchRefreshRequestId = 0;
+  let branchRefreshController = null;
+  let stockMovementsLoading = false;
+  let stockMovementsRequestId = 0;
+  let stockMovementsController = null;
+  let stockTransfersRequestId = 0;
+  let stockTransfersController = null;
+  let refreshAllLoading = false;
+  const transferQueue = [];
+  let transferQueueProcessing = false;
+  let activeTransfer = null;
+  let onlineBranchNames = new Set();
+  const mainStockQueue = [];
+  let mainStockQueueProcessing = false;
+  let activeMainStockTake = null;
+  const productSearches = [
+    { source: 'branch', input: document.querySelector('#main-stock-search'), list: document.querySelector('#main-stock-products'), options: document.querySelector('#main-stock-product-options'), id: document.querySelector('#main-stock-product'), name: document.querySelector('#main-stock-name') },
+    { source: 'branch', input: document.querySelector('#transfer-search'), list: document.querySelector('#transfer-products'), options: document.querySelector('#transfer-product-options'), id: document.querySelector('#transfer-product'), name: document.querySelector('#transfer-name') },
+    { source: 'branch', input: branchPriceSearch, list: branchPriceProducts, options: branchPriceProductOptions, id: branchPriceProduct, name: branchPriceName },
+  ];
+  const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[char]));
+  const productOptions = products => products.map(product => `<option value="${escapeHtml(product.product_name)}" label="ID ${escapeHtml(product.product_id)}${product.product_code ? ` · ${escapeHtml(product.product_code)}` : ''}"></option>`).join('');
+  const renderPickerOptions = (options, products) => {
+    options.innerHTML = products.length
+      ? products.map(product => `<button type="button" class="product-picker-option" role="option" data-product-id="${escapeHtml(product.product_id)}"><strong>${escapeHtml(product.product_name)}</strong><small>ID ${escapeHtml(product.product_id)}${product.product_code ? ` · ${escapeHtml(product.product_code)}` : ''}</small></button>`).join('')
+      : '<span class="empty">No matching products.</span>';
+    options.classList.add('is-open');
+  };
+  function renderMainStockQueue() {
+    const waiting = mainStockQueue.map((stockTake, index) => `<div class="transfer-queue-item"><div><div class="transfer-queue-product">${escapeHtml(stockTake.product_name)}</div><div class="transfer-queue-detail">${escapeHtml(stockTake.quantity)} for ${escapeHtml(stockTake.branch)} · #${index + 1} waiting</div></div><span class="transfer-queue-state">Waiting</span></div>`).join('');
+    const updating = activeMainStockTake ? `<div class="transfer-queue-item"><div><div class="transfer-queue-product">${escapeHtml(activeMainStockTake.product_name)}</div><div class="transfer-queue-detail">${escapeHtml(activeMainStockTake.quantity)} for ${escapeHtml(activeMainStockTake.branch)}</div></div><span class="transfer-queue-state sending">Updating</span></div>` : '';
+    mainStockQueueList.innerHTML = updating + waiting;
+  }
+  const closePickerOptions = options => options?.classList.remove('is-open');
+  function renderTransferQueue() {
+    const waiting = transferQueue.map((transfer, index) => `<div class="transfer-queue-item"><div><div class="transfer-queue-product">${escapeHtml(transfer.product_name)}</div><div class="transfer-queue-detail">${escapeHtml(transfer.quantity)} to ${escapeHtml(transfer.branch)} · #${index + 1} waiting</div></div><span class="transfer-queue-state">Waiting</span></div>`).join('');
+    const sending = activeTransfer ? `<div class="transfer-queue-item"><div><div class="transfer-queue-product">${escapeHtml(activeTransfer.product_name)}</div><div class="transfer-queue-detail">${escapeHtml(activeTransfer.quantity)} to ${escapeHtml(activeTransfer.branch)}</div></div><span class="transfer-queue-state sending">Sending</span></div>` : '';
+    transferQueueList.innerHTML = sending + waiting;
+  }
+  function setBranchPriceFields(price, cost) {
+    const numericPrice = Number(price);
+    const value = Number.isFinite(numericPrice) && numericPrice === 0 ? '' : (price ?? '');
+    branchCurrentPrice.value = value;
+    branchPriceInput.value = value;
+    branchPriceInput.placeholder = value ? `Current: ${value}` : 'Enter selling price';
+    const costValue = cost ?? '';
+    branchCurrentCost.value = costValue;
+    branchCostInput.value = costValue;
+    branchCostInput.placeholder = costValue ? `Current: ${costValue}` : 'Same for all branches';
+  }
+  function clearBranchCostFields(placeholder = 'Same for all branches') {
+    branchCurrentCost.value = '';
+    branchCostInput.value = '';
+    branchCostInput.placeholder = placeholder;
+  }
+  async function loadSelectedBranchPrice(productId, productName) {
+    const localProduct = branchCatalogProducts.find(item => String(item.product_id) === String(productId) || String(item.product_name).trim().toLowerCase() === String(productName).trim().toLowerCase());
+    if (localProduct) setBranchPriceFields(localProduct.selling_price, localProduct.cost_price);
+    else {
+      branchCurrentPrice.value = '';
+      branchPriceInput.value = '';
+      branchPriceInput.placeholder = 'Loading branch price...';
+      clearBranchCostFields('Loading cost price...');
+    }
+    if (!selectedBranch.value) return;
+    try {
+      const response = await fetch(`/api/products/?q=${encodeURIComponent(productId)}&branch=${encodeURIComponent(selectedBranch.value)}&_=${Date.now()}`, { cache: 'no-store' });
+      const data = await response.json();
+      const branchProduct = (data.products || []).find(item => String(item.product_id) === String(productId) || String(item.product_name).trim().toLowerCase() === String(productName).trim().toLowerCase());
+      if (branchProduct) setBranchPriceFields(branchProduct.selling_price, branchProduct.cost_price);
+    } catch (error) {
+      branchPriceInput.placeholder = 'Branch price unavailable';
+    }
+  }
+  function setSelectedProduct(product, focusTransfer = false) {
+    const productFields = [
+      ['#main-stock-search', '#main-stock-product', '#main-stock-name'],
+      ['#transfer-search', '#transfer-product', '#transfer-name'],
+      ['#branch-price-search', '#branch-price-product', '#branch-price-name'],
+    ];
+    productFields.forEach(([inputSelector, idSelector, nameSelector]) => {
+      document.querySelector(inputSelector).value = product.product_name;
+      document.querySelector(idSelector).value = product.product_id;
+      document.querySelector(nameSelector).value = product.product_name;
+    });
+    void loadSelectedBranchPrice(product.product_id, product.product_name);
+    if (focusTransfer) document.querySelector('#transfer-quantity').focus();
+  }
+  function selectProduct(product) {
+    setSelectedProduct(product, true);
+  }
+  function normalizedProductName(product) {
+    return String(product.product_name ?? '').trim().replace(/\s+/g, ' ').toLowerCase();
+  }
+  function lowPriceLimit() {
+    const limit = Number(lowPriceLimitInput.value);
+    return Number.isFinite(limit) && limit >= 0 ? limit : 0.5;
+  }
+  function isLowPrice(product) {
+    const price = Number(product.selling_price);
+    return Number.isFinite(price) && price <= lowPriceLimit();
+  }
+  function isCostAbovePrice(product) {
+    if (product.cost_price === '' || product.cost_price == null) return false;
+    const cost = Number(product.cost_price);
+    const price = Number(product.selling_price);
+    return Number.isFinite(cost) && Number.isFinite(price) && cost > price;
+  }
+  function hasCost(product) {
+    return product.cost_price !== '' && product.cost_price != null && Number.isFinite(Number(product.cost_price));
+  }
+  function isZeroCost(product) {
+    return hasCost(product) && Number(product.cost_price) === 0;
+  }
+  const dayMovementLabels = {received:'New stock', sold:'Sold', sent:'Sent', stocktake:'Movement adjustment', maintained:'Maintained', adjusted:'Adjusted'};
+  function dayMovements(product) {
+    const types = new Set(product.day_movements || []);
+    if (Number(product.sent_quantity) > 0) types.add('sent');
+    if (Number(product.sold_quantity) !== 0) types.add('sold');
+    if (Number(product.received_quantity) > 0) types.add('received');
+    return [...types];
+  }
+  function movedOnDate(product) {
+    return dayMovements(product).length > 0;
+  }
+  function updateHighlightButtons(duplicateCount, lowPriceCount, costAboveCount, zeroCostCount) {
+    highlightDuplicatesButton.querySelector('[data-chip-count]').textContent = duplicateCount.toLocaleString();
+    highlightLowPricesButton.querySelector('[data-chip-count]').textContent = lowPriceCount.toLocaleString();
+    highlightDuplicatesButton.setAttribute('aria-pressed', String(highlightDuplicates));
+    highlightLowPricesButton.setAttribute('aria-pressed', String(highlightLowPrices));
+    highlightCostAboveButton.querySelector('[data-chip-count]').textContent = costAboveCount.toLocaleString();
+    highlightCostAboveButton.setAttribute('aria-pressed', String(highlightCostAbove));
+    highlightZeroCostButton.querySelector('[data-chip-count]').textContent = zeroCostCount.toLocaleString();
+    highlightZeroCostButton.setAttribute('aria-pressed', String(highlightZeroCost));
+    highlightMovedButton.querySelector('[data-chip-count]').textContent = branchCatalogProducts.filter(movedOnDate).length.toLocaleString();
+    highlightMovedButton.setAttribute('aria-pressed', String(highlightMoved));
+  }
+  function renderBranchProducts() {
+    const query = branchProductSearch.value.trim().toLowerCase();
+    const nameCounts = new Map();
+    branchCatalogProducts.forEach(product => {
+      const name = normalizedProductName(product);
+      if (name) nameCounts.set(name, (nameCounts.get(name) || 0) + 1);
+    });
+    const isDuplicateName = product => (nameCounts.get(normalizedProductName(product)) || 0) > 1;
+    updateHighlightButtons(
+      branchCatalogProducts.filter(isDuplicateName).length,
+      branchCatalogProducts.filter(isLowPrice).length,
+      branchCatalogProducts.filter(isCostAbovePrice).length,
+      branchCatalogProducts.filter(isZeroCost).length,
+    );
+    adjustAllCostsButton.disabled = !selectedBranch.value || !branchCatalogProducts.some(hasCost);
+    let products = branchCatalogProducts.filter(product => [product.product_name, product.product_code, product.barcode, product.product_id].some(value => String(value ?? '').toLowerCase().includes(query)));
+    if (highlightDuplicates) {
+      // Put products that share a name next to each other so they are easy to compare.
+      products = [...products].sort((a, b) => {
+        const aDuplicate = isDuplicateName(a);
+        const bDuplicate = isDuplicateName(b);
+        if (aDuplicate !== bDuplicate) return aDuplicate ? -1 : 1;
+        return aDuplicate ? normalizedProductName(a).localeCompare(normalizedProductName(b)) : 0;
+      });
+    }
+    if (highlightMoved) {
+      // Products that moved on the date go first; the rest of the branch products stay below them.
+      products = [...products].sort((a, b) => Number(movedOnDate(b)) - Number(movedOnDate(a)));
+    }
+    if (highlightCostAbove) {
+      products = [...products].sort((a, b) => Number(isCostAbovePrice(b)) - Number(isCostAbovePrice(a)));
+    }
+    branchProducts.innerHTML = products.length
+      ? `<table class="stock-table"><thead><tr><th>Product</th><th>Cost price</th><th>Selling price</th><th>Tax rate</th><th>Branch<br>balance</th><th>Movement<br>balance</th><th>Sent</th><th>Sold</th><th>Actions</th></tr></thead><tbody>${products.map(product => { const productId = escapeHtml(product.product_id); const isNegative = Number(product.available_quantity) < 0; const isNegativeMovement = Number(product.movement_balance) < 0; const movementMismatch = Number(product.available_quantity) !== Number(product.movement_balance); const duplicateRow = highlightDuplicates && isDuplicateName(product); const lowPriceRow = highlightLowPrices && isLowPrice(product); const costAbove = isCostAbovePrice(product); const costAboveRow = costAbove; const zeroCostRow = highlightZeroCost && isZeroCost(product); const movedRow = highlightMoved && movedOnDate(product); return `<tr class="${isNegative || isNegativeMovement ? 'negative-stock' : ''}${movementMismatch ? ' movement-mismatch' : ''}${duplicateRow ? ' duplicate-name' : ''}${lowPriceRow ? ' low-price' : ''}${costAboveRow ? ' cost-above' : ''}${zeroCostRow ? ' zero-cost' : ''}${movedRow ? ' moved-on-date' : ''}" data-product-id="${productId}"><td class="product-name">${escapeHtml(product.product_name)}${duplicateRow ? '<span class="highlight-label duplicate">Same name</span>' : ''}${lowPriceRow ? '<span class="highlight-label low-price">Low price</span>' : ''}${costAboveRow ? '<span class="highlight-label cost-above">Cost above price</span>' : ''}${zeroCostRow ? '<span class="highlight-label zero-cost">Zero cost</span>' : ''}${movedRow ? `<span class="highlight-label moved">${escapeHtml(dayMovements(product).map(type => dayMovementLabels[type] || type).join(', '))}</span>` : ''}</td><td${costAbove ? ' class="cost-above-price" title="Cost price is more than the selling price"' : ''}>${escapeHtml(product.cost_price ?? '')}</td><td>${escapeHtml(product.selling_price)}</td><td><form class="tax-rate-form" data-product-tax-rate="${productId}"><input type="number" min="0" max="100" step="0.01" value="${escapeHtml(product.tax_rate ?? 0)}" aria-label="Tax rate percentage for ${escapeHtml(product.product_name)}"><button type="submit">Save tax</button></form></td><td><strong>${escapeHtml(product.available_quantity)}</strong>${isNegative ? '<span class="negative-stock-label">Negative stock</span>' : ''}</td><td><strong>${escapeHtml(product.movement_balance)}</strong>${isNegativeMovement ? '<span class="negative-stock-label">Negative movement</span>' : ''}</td><td>${escapeHtml(product.sent_quantity)}</td><td>${escapeHtml(product.sold_quantity)}</td><td><button type="button" data-product-rename="${productId}">Rename</button><button type="button" data-product-movement="${productId}">Movement</button><button type="button" class="set-stock-button" data-product-set-stock="${productId}">Set stock</button><button type="button" data-product-select="${productId}">Select</button><button type="button" class="delete-product-button" data-product-delete="${productId}" aria-label="Delete ${escapeHtml(product.product_name)} from all branches">Delete from all branches</button></td></tr>`; }).join('')}</tbody></table>`
+      : '<p class="empty">No products match your search.</p>';
+    if (highlightMoved && products.length) addMovedSectionRows(products);
+  }
+  // Split the list into "Moved on <date>" and "Other products" with a heading row for each part.
+  function addMovedSectionRows(products) {
+    const tbody = branchProducts.querySelector('.stock-table tbody');
+    if (!tbody) return;
+    const movedCount = products.filter(movedOnDate).length;
+    const otherCount = products.length - movedCount;
+    const dateText = productMovementDate.value || 'this date';
+    const sectionRow = (text, extraClass = '') => {
+      const row = document.createElement('tr');
+      row.className = `moved-section-row${extraClass}`;
+      const cell = document.createElement('td');
+      cell.colSpan = 9;
+      cell.textContent = text;
+      row.appendChild(cell);
+      return row;
+    };
+    tbody.prepend(sectionRow(movedCount
+      ? `Moved on ${dateText} · ${movedCount.toLocaleString()}`
+      : `No products had TheVillage movement on ${dateText}`, movedCount ? '' : ' none'));
+    if (otherCount) {
+      const firstOther = tbody.querySelectorAll('tr[data-product-id]')[movedCount];
+      tbody.insertBefore(sectionRow(`Other products · ${otherCount.toLocaleString()}`, ' other'), firstOther);
+    }
+  }
+  function renderProductMovementHistory(movements) {
+    productMovementTable.innerHTML = movements.length
+      ? `<table class="movement-table"><thead><tr><th>Product</th><th>Movement</th><th>Quantity</th><th>Stock balance</th><th>Branch</th><th>Added by / source</th><th>Reference</th><th>When</th></tr></thead><tbody>${movements.map(item => { const labels = {stocktake:'Movement adjustment'}; return `<tr><td class="product-name">${escapeHtml(item.product_name)}<small> ID ${escapeHtml(item.product_id)}</small></td><td class="${escapeHtml(item.movement_type)}">${escapeHtml(labels[item.movement_type] || item.movement_type)}</td><td>${escapeHtml(item.quantity)}</td><td><strong>${escapeHtml(item.balance)}</strong></td><td>${escapeHtml(item.branch)}</td><td>${escapeHtml(item.source)}</td><td>${escapeHtml(item.reference || '-')}</td><td>${escapeHtml(new Intl.DateTimeFormat(undefined, {dateStyle:'medium', timeStyle:'short'}).format(new Date(item.created_at)))}</td></tr>`; }).join('')}</tbody></table>`
+      : '<p class="empty">No movements match these dates.</p>';
+  }
+  async function loadProductMovementHistory() {
+    if (!selectedProductMovement) return;
+    const requestId = ++productMovementRequestId;
+    const {product, branch} = selectedProductMovement;
+    const params = new URLSearchParams({branch, product_id:String(product.product_id), from:productMovementFrom.value, to:productMovementTo.value, _:Date.now()});
+    productMovementStatus.textContent = 'Loading movements...';
+    productMovementTable.innerHTML = '<p class="empty loading-state"><span class="loading-spinner" aria-hidden="true"></span>Loading movements...</p>';
+    try {
+      const response = await fetch(`/api/stock/movements/history/?${params}`, {cache:'no-store'});
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.message || 'Movement history unavailable.');
+      if (requestId !== productMovementRequestId) return;
+      const movements = data.movements || [];
+      renderProductMovementHistory(movements);
+      TheVillageSalesSummary.render(productMovementSummary, data.summary);
+      productMovementStatus.textContent = `${movements.length} movement${movements.length === 1 ? '' : 's'} found${movements.length === 1000 ? ' (showing the latest 1,000)' : ''}.`;
+    } catch (error) {
+      if (requestId !== productMovementRequestId) return;
+      TheVillageSalesSummary.clear(productMovementSummary);
+      productMovementTable.innerHTML = `<p class="empty">${escapeHtml(error.message)}</p>`;
+      productMovementStatus.textContent = 'Movement history unavailable.';
+    }
+  }
+  function openProductMovementHistory(product) {
+    selectedProductMovement = {product, branch:selectedBranch.value};
+    productMovementTitle.textContent = product.product_name;
+    productMovementSubtitle.textContent = `${selectedBranch.value} · Product ID ${product.product_id}`;
+    const today = new Date();
+    const todayValue = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+    productMovementFrom.value = todayValue;
+    productMovementTo.value = todayValue;
+    TheVillageSalesSummary.clear(productMovementSummary);
+    productMovementDialog.showModal();
+    void loadProductMovementHistory();
+  }
+  let branchProductsController = null;
+  async function loadBranchProducts(showLoading = true) {
+    // Background refreshes must never pile up behind a slow request: each new
+    // request used to discard the previous one, so the list never finished.
+    if (!showLoading && branchProductsLoading) return;
+    branchProductsController?.abort();
+    const controller = new AbortController();
+    branchProductsController = controller;
+    const timeoutId = setTimeout(() => controller.abort(), 60000);
+    const requestId = ++branchProductsRequestId;
+    const branch = selectedBranch.value;
+    branchStocktakeButton.disabled = true;
+    if (showLoading) {
+      branchProducts.innerHTML = '<p class="empty loading-state"><span class="loading-spinner" aria-hidden="true"></span>Loading products...</p>';
+      setBranchCardsLoading(true);
+    }
+    branchProductsLoading = true;
+    if (showLoading) {
+      loadStockButton.disabled = true;
+      loadStockButton.textContent = 'Loading products...';
+      loadStockButton.setAttribute('aria-busy', 'true');
+    }
+    if (!branch) {
+      if (requestId !== branchProductsRequestId) return;
+      branchCatalogProducts = [];
+      branchPriceProducts.innerHTML = '';
+      branchProducts.innerHTML = '<p class="empty">Select a branch to see its products.</p>';
+      productCatalogStatus.textContent = 'Select a branch to load products.';
+      branchProductsLoading = false;
+      loadStockButton.disabled = false;
+      loadStockButton.textContent = 'Load stock';
+      loadStockButton.setAttribute('aria-busy', 'false');
+      branchStocktakeButton.disabled = true;
+      return;
+    }
+    if (showLoading) productCatalogStatus.textContent = 'Loading products...';
+    try {
+      const params = new URLSearchParams({ branch, date: productMovementDate.value });
+      if (branchCatalogSince && branchCatalogSinceBranch === branch) params.set('since', branchCatalogSince);
+      const response = await fetch(`/api/stock/summary/?${params}`, { cache: 'no-store', signal: controller.signal });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.message || 'Products could not be loaded.');
+      if (requestId !== branchProductsRequestId) return;
+      const products = data.products || [];
+      const fullSnapshot = data.full !== false;
+      const removedProductIds = new Set((data.removed_product_ids || []).map(String));
+      if (fullSnapshot) {
+        const currentProductIds = new Set(products.map(product => String(product.product_id)));
+        branchCatalogProducts.forEach(product => {
+          const productId = String(product.product_id);
+          if (!currentProductIds.has(productId)) removedProductIds.add(productId);
+        });
+        branchCatalogProducts = products;
+      } else if (data.changed) {
+        const productsById = new Map(branchCatalogProducts.map(product => [String(product.product_id), product]));
+        products.forEach(product => productsById.set(String(product.product_id), product));
+        removedProductIds.forEach(productId => productsById.delete(productId));
+        branchCatalogProducts = [...productsById.values()];
+      }
+      branchCatalogSince = data.as_of || branchCatalogSince;
+      branchCatalogSinceBranch = branch;
+      if (!fullSnapshot && !data.changed && removedProductIds.size === 0) {
+        productCatalogStatus.textContent = `${branchCatalogProducts.length} products up to date for ${branch}.`;
+        return;
+      }
+      if (removedProductIds.size) {
+        productSearches.forEach(control => {
+          if (!removedProductIds.has(String(control.id.value))) return;
+          control.input.value = '';
+          control.id.value = '';
+          control.name.value = '';
+          control.list.innerHTML = '';
+          closePickerOptions(control.options);
+        });
+      }
+      document.querySelector('#main-stock-products').innerHTML = productOptions(branchCatalogProducts);
+      branchPriceProducts.innerHTML = productOptions(branchCatalogProducts);
+      document.querySelector('#transfer-products').innerHTML = productOptions(branchCatalogProducts);
+      productCatalogStatus.textContent = `${branchCatalogProducts.length} products updated for ${branch}.`;
+      renderBranchProducts();
+      if (document.querySelector('#transfer-product-options').classList.contains('is-open')) {
+        document.querySelector('#transfer-product-options').classList.remove('is-open');
+      }
+    } catch (error) {
+      if (requestId !== branchProductsRequestId) return;
+      productCatalogStatus.textContent = branchCatalogProducts.length
+        ? `Refresh failed; showing the last ${branchCatalogProducts.length} products.`
+        : 'Products unavailable.';
+      if (!branchCatalogProducts.length) {
+        branchProducts.innerHTML = '<p class="empty">Products could not be loaded. Click Load stock to try again.</p>';
+      }
+    } finally {
+      clearTimeout(timeoutId);
+      if (requestId !== branchProductsRequestId) return;
+      branchProductsController = null;
+      branchProductsLoading = false;
+      loadStockButton.disabled = false;
+      loadStockButton.textContent = 'Load stock';
+      loadStockButton.setAttribute('aria-busy', 'false');
+      branchStocktakeButton.disabled = !selectedBranch.value
+        || branchCatalogSinceBranch !== selectedBranch.value
+        || branchCatalogProducts.length === 0;
+      if (showLoading) setBranchCardsLoading(false);
+    }
+  }
+  // Movement adjustment report: before and after balances, as synced back from the branch.
+  const adjustmentReportDialog = document.querySelector('#adjustment-report-dialog');
+  const adjustmentReportDate = document.querySelector('#adjustment-report-date');
+  const adjustmentReportFilter = document.querySelector('#adjustment-report-filter');
+  const adjustmentReportChanged = document.querySelector('#adjustment-report-changed');
+  const adjustmentReportSummary = document.querySelector('#adjustment-report-summary');
+  const adjustmentReportTable = document.querySelector('#adjustment-report-table');
+  let adjustmentReportRows = [];
+  let adjustmentReportRequest = 0;
+  let adjustmentReportTimer = null;
+  let adjustmentReportBranch = '';
+  let adjustmentReportBatches = [];
+  let adjustmentReportRenderKey = '';
+  const adjustmentReportCache = new Map();
+  const reportDateTime = value => value ? new Intl.DateTimeFormat(undefined, {dateStyle:'medium', timeStyle:'short'}).format(new Date(value)) : '';
+  const reportNumber = value => value == null || value === '' ? null : Number(value);
+  function reportCell(value, className) {
+    return value == null ? `<td class="num ${className} waiting">-</td>` : `<td class="num ${className}">${escapeHtml(Number(value).toLocaleString())}</td>`;
+  }
+  function reportNowCell(before, after, status, first, row = {}) {
+    const firstClass = first ? ' first' : '';
+    if (after == null) {
+      let label = status === 'completed' ? 'Not reported' : status === 'failed' ? 'Failed' : status === 'cancelled' ? 'Cancelled' : 'Waiting for branch';
+      if (status === 'pending' && row.error) label = `Retrying ${row.retry_after ? new Intl.DateTimeFormat(undefined, {timeStyle:'short'}).format(new Date(row.retry_after)) : 'soon'}`;
+      const failed = status === 'failed' || (status === 'pending' && row.error);
+      return `<td class="num now waiting${failed ? ' failed' : ''}${firstClass}"${row.error ? ` title="${escapeHtml(row.error)}"` : ''}>${escapeHtml(label)}</td>`;
+    }
+    const changed = before != null && Number(before) !== Number(after);
+    return `<td class="num now${changed ? ' changed' : ''}${firstClass}">${escapeHtml(Number(after).toLocaleString())}</td>`;
+  }
+  function rowChanged(row) {
+    const branchChanged = row.after_branch_quantity != null && Number(row.before_branch_quantity) !== Number(row.after_branch_quantity);
+    const movementChanged = row.after_movement_balance != null && Number(row.before_movement_balance) !== Number(row.after_movement_balance);
+    return branchChanged || movementChanged;
+  }
+  function renderAdjustmentReport(force = true) {
+    const query = adjustmentReportFilter.value.trim().toLowerCase();
+    let rows = adjustmentReportRows.filter(row => [row.product_name, row.product_id].some(value => String(value ?? '').toLowerCase().includes(query)));
+    if (adjustmentReportChanged.checked) rows = rows.filter(rowChanged);
+    const renderKey = `${query}|${adjustmentReportChanged.checked}|${rows.map(row => `${row.transfer_id}:${row.status}:${row.after_branch_quantity}:${row.after_movement_balance}:${row.error}:${row.retry_after}`).join('|')}`;
+    if (!force && renderKey === adjustmentReportRenderKey) return;
+    adjustmentReportRenderKey = renderKey;
+    const scrollTop = adjustmentReportTable.scrollTop;
+    adjustmentReportTable.innerHTML = rows.length
+      ? `<table class="adjustment-report-table"><thead><tr><th rowspan="2">Product</th><th class="group" colspan="2">Branch balance</th><th class="group" colspan="2">Movement balance</th></tr><tr><th class="group">Was</th><th>Now</th><th class="group">Was</th><th>Now</th></tr></thead><tbody>${rows.map(row => `<tr><td>${escapeHtml(row.product_name)}${row.is_fix ? '<span class="fix-tag">Fix</span>' : ''}<small>ID ${escapeHtml(row.product_id)}${row.completed_at && row.status === 'completed' ? ` · synced ${escapeHtml(reportDateTime(row.completed_at))}` : ''}</small>${row.error ? `<small class="report-error">${escapeHtml(row.error)}</small>` : ''}</td>${reportCell(reportNumber(row.before_branch_quantity), 'was first')}${reportNowCell(reportNumber(row.before_branch_quantity), reportNumber(row.after_branch_quantity), row.status, false, row)}${reportCell(reportNumber(row.before_movement_balance), 'was first')}${reportNowCell(reportNumber(row.before_movement_balance), reportNumber(row.after_movement_balance), row.status, false, row)}</tr>`).join('')}</tbody></table>`
+      : `<p class="empty">${adjustmentReportRows.length ? 'No products match.' : 'No products in this adjustment.'}</p>`;
+    adjustmentReportTable.scrollTop = scrollTop;
+  }
+  function applyAdjustmentReport(data) {
+    adjustmentReportRows = data.products || [];
+    const isFixBatch = adjustmentReportRows.some(row => row.is_fix);
+    document.querySelector('#adjustment-fix-form').hidden = isFixBatch || !adjustmentReportRows.some(row => row.status === 'completed');
+    const counts = data.counts || {};
+    const synced = adjustmentReportRows.filter(row => row.after_branch_quantity != null || row.after_movement_balance != null).length;
+    const changed = adjustmentReportRows.filter(rowChanged).length;
+    const running = (counts.pending || 0) + (counts.in_progress || 0) > 0;
+    const retrying = adjustmentReportRows.filter(row => row.status === 'pending' && row.error).length;
+    const problems = [counts.failed ? `${counts.failed.toLocaleString()} failed` : '', retrying ? `${retrying.toLocaleString()} retrying` : ''].filter(Boolean).join(' · ');
+    adjustmentReportSummary.textContent = `${adjustmentReportRows.length.toLocaleString()} products · ${(counts.completed || 0).toLocaleString()} done${problems ? ` · ${problems}` : ''} · ${synced.toLocaleString()} synced back from the branch · ${changed.toLocaleString()} changed · started by ${data.created_by || 'unknown'} on ${reportDateTime(data.started)}.${running ? ' Updating every 5 seconds.' : ''}`;
+    const option = [...adjustmentReportDate.options].find(item => item.value === data.batch_id);
+    const batch = adjustmentReportBatches.find(item => item.batch_id === data.batch_id);
+    if (option && batch) {
+      option.textContent = `${reportDateTime(batch.started)} · ${batch.created_by || 'unknown'} · ${(counts.completed || 0).toLocaleString()}/${adjustmentReportRows.length.toLocaleString()} done`;
+    }
+  }
+  async function loadAdjustmentReport(quiet = false) {
+    const batchId = adjustmentReportDate.value;
+    const requestId = ++adjustmentReportRequest;
+    if (!batchId) { adjustmentReportRows = []; adjustmentReportTable.innerHTML = ''; return; }
+    const cached = adjustmentReportCache.get(batchId);
+    if (!quiet) {
+      resetAdjustmentFix();
+      if (cached) {
+        applyAdjustmentReport(cached);
+        renderAdjustmentReport(true);
+      } else {
+        adjustmentReportRows = [];
+        adjustmentReportSummary.textContent = 'Loading report...';
+        adjustmentReportTable.innerHTML = '<p class="empty loading-state"><span class="loading-spinner" aria-hidden="true"></span>Loading report...</p>';
+      }
+    }
+    try {
+      const response = await fetch(`/api/stock/branch/stocktake-batches/${encodeURIComponent(batchId)}/`, {cache:'no-store'});
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.message || 'The report could not be loaded.');
+      if (requestId !== adjustmentReportRequest) return;
+      adjustmentReportCache.set(batchId, data);
+      applyAdjustmentReport(data);
+      renderAdjustmentReport(!quiet);
+    } catch (error) {
+      if (requestId !== adjustmentReportRequest || quiet) return;
+      adjustmentReportSummary.textContent = error.message;
+      if (!cached) adjustmentReportTable.innerHTML = '';
+    }
+  }
+  function stopAdjustmentReportRefresh() {
+    if (adjustmentReportTimer) clearInterval(adjustmentReportTimer);
+    adjustmentReportTimer = null;
+  }
+  function startAdjustmentReportRefresh() {
+    stopAdjustmentReportRefresh();
+    adjustmentReportTimer = setInterval(() => {
+      if (!adjustmentReportDialog.open || document.hidden) return;
+      void loadAdjustmentReport(true);
+    }, 5000);
+  }
+  async function openAdjustmentReports() {
+    const branch = selectedBranch.value;
+    document.querySelector('#adjustment-report-branch').textContent = branch ? `${branch} · balances as synced from the branch` : '';
+    const sameBranch = branch && branch === adjustmentReportBranch && adjustmentReportBatches.length;
+    if (!adjustmentReportDialog.open) adjustmentReportDialog.showModal();
+    startAdjustmentReportRefresh();
+    if (sameBranch) {
+      // Show what was there last time straight away, then refresh quietly.
+      void loadAdjustmentReport(false);
+      void refreshAdjustmentDates(branch);
+      return;
+    }
+    adjustmentReportFilter.value = '';
+    adjustmentReportChanged.checked = false;
+    adjustmentReportRows = [];
+    adjustmentReportTable.innerHTML = '';
+    if (!branch) {
+      adjustmentReportDate.innerHTML = '<option value="">Select a branch first</option>';
+      adjustmentReportSummary.textContent = 'Select a branch at the top of the page to see its adjustment reports.';
+      return;
+    }
+    adjustmentReportDate.innerHTML = '<option value="">Loading dates...</option>';
+    adjustmentReportSummary.textContent = 'Loading adjustment dates...';
+    try {
+      const response = await fetch(`/api/stock/branch/stocktake-reports/?${new URLSearchParams({branch, _:Date.now()})}`, {cache:'no-store'});
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.message || 'Adjustment dates could not be loaded.');
+      const batches = data.batches || [];
+      if (!batches.length) {
+        adjustmentReportDate.innerHTML = '<option value="">No adjustments yet</option>';
+        adjustmentReportSummary.textContent = `No movement adjustments have been done for ${branch} yet.`;
+        return;
+      }
+      adjustmentReportBranch = branch;
+      adjustmentReportBatches = batches;
+      fillAdjustmentDates(batches, '');
+      await loadAdjustmentReport();
+    } catch (error) {
+      adjustmentReportDate.innerHTML = '<option value="">Unavailable</option>';
+      adjustmentReportSummary.textContent = error.message;
+    }
+  }
+  function fillAdjustmentDates(batches, selected) {
+    adjustmentReportDate.innerHTML = batches.map(batch => `<option value="${escapeHtml(batch.batch_id)}">${escapeHtml(reportDateTime(batch.started))} · ${escapeHtml(batch.created_by || 'unknown')}${batch.reference ? ` · ${escapeHtml(batch.reference)}` : ''} · ${escapeHtml(batch.completed.toLocaleString())}/${escapeHtml(batch.total.toLocaleString())} done</option>`).join('');
+    if (selected && batches.some(batch => batch.batch_id === selected)) adjustmentReportDate.value = selected;
+  }
+  async function refreshAdjustmentDates(branch) {
+    try {
+      const response = await fetch(`/api/stock/branch/stocktake-reports/?${new URLSearchParams({branch, _:Date.now()})}`, {cache:'no-store'});
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || branch !== adjustmentReportBranch) return;
+      const selected = adjustmentReportDate.value;
+      adjustmentReportBatches = data.batches || [];
+      fillAdjustmentDates(adjustmentReportBatches, selected);
+      if (adjustmentReportDate.value !== selected) void loadAdjustmentReport();
+    } catch (error) {
+      // Keep the dates already shown.
+    }
+  }
+  adjustmentReportDialog.addEventListener('close', stopAdjustmentReportRefresh);
+  document.querySelector('#adjustment-reports-button').addEventListener('click', openAdjustmentReports);
+  function resetAdjustmentFix() {
+    document.querySelector('#adjustment-fix-preview-table').innerHTML = '';
+    document.querySelector('#adjustment-fix-apply').hidden = true;
+    document.querySelector('#adjustment-fix-status').textContent = '';
+  }
+  document.querySelector('#adjustment-fix-preview').addEventListener('click', async () => {
+    const batchId = adjustmentReportDate.value;
+    const status = document.querySelector('#adjustment-fix-status');
+    const table = document.querySelector('#adjustment-fix-preview-table');
+    if (!batchId) return;
+    resetAdjustmentFix();
+    status.textContent = 'Working out corrections from each product\'s movement...';
+    try {
+      const response = await fetch(`/api/stock/branch/stocktake-batches/${encodeURIComponent(batchId)}/corrections/?_=${Date.now()}`, {cache:'no-store'});
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.message || 'Corrections could not be worked out.');
+      const rows = data.products || [];
+      if (!rows.length) {
+        status.textContent = `Checked ${Number(data.checked || 0).toLocaleString()} products: nothing to correct.`;
+        return;
+      }
+      const fmt = value => Number(value).toLocaleString();
+      const change = value => Number(value) > 0 ? `take off ${fmt(value)}` : `put back ${fmt(-Number(value))}`;
+      table.innerHTML = `<table><thead><tr><th>Product</th><th>Adjusted</th><th>Movement before</th><th>Adjustment set</th><th>Added back</th><th>Already corrected</th><th>Correction</th></tr></thead><tbody>${rows.map(row => `<tr><td>${escapeHtml(row.product_name)}<small> ID ${escapeHtml(row.product_id)}</small></td><td>${escapeHtml(reportDateTime(row.adjusted_at))}</td><td class="num">${escapeHtml(fmt(row.before))}</td><td class="num">${escapeHtml(fmt(row.set_to))}</td><td class="num">${escapeHtml(fmt(row.added_back))}</td><td class="num">${escapeHtml(fmt(row.already_corrected))}</td><td class="num take">${escapeHtml(change(row.to_apply))}</td></tr>`).join('')}</tbody></table>`;
+      document.querySelector('#adjustment-fix-apply').hidden = false;
+      status.textContent = `${rows.length.toLocaleString()} of ${Number(data.checked || 0).toLocaleString()} products need correcting (${fmt(data.units)} units in total). Check them, then enter your PIN and press Apply corrections.`;
+      document.querySelector('#adjustment-fix-pin').focus();
+    } catch (error) {
+      status.textContent = error.message;
+    }
+  });
+  adjustmentReportDate.addEventListener('change', resetAdjustmentFix);
+  document.querySelector('#adjustment-fix-form').addEventListener('submit', async event => {
+    event.preventDefault();
+    const batchId = adjustmentReportDate.value;
+    const pinInput = document.querySelector('#adjustment-fix-pin');
+    const status = document.querySelector('#adjustment-fix-status');
+    const button = document.querySelector('#adjustment-fix-submit');
+    if (!batchId) return;
+    button.disabled = true;
+    status.textContent = 'Checking PIN and queueing the fix...';
+    try {
+      const response = await fetch(`/api/stock/branch/stocktake-batches/${encodeURIComponent(batchId)}/repair/`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({pin: pinInput.value}),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.message || 'The fix could not be queued.');
+      pinInput.value = '';
+      adjustmentReportBranch = '';
+      adjustmentReportDialog.close();
+      await showMovementAdjustmentProgress(data.branch, data);
+      productCatalogStatus.textContent = `Corrections sent for ${data.queued.toLocaleString()} products at ${data.branch}. The branch applies them on its next sync.`;
+    } catch (error) {
+      status.textContent = error.message;
+      pinInput.value = '';
+      pinInput.focus();
+    } finally {
+      button.disabled = false;
+    }
+  });
+  document.querySelector('#adjustment-report-close').addEventListener('click', () => adjustmentReportDialog.close());
+  adjustmentReportDate.addEventListener('change', () => loadAdjustmentReport(false));
+  adjustmentReportFilter.addEventListener('input', () => renderAdjustmentReport(true));
+  adjustmentReportChanged.addEventListener('change', () => renderAdjustmentReport(true));
+  function updateBranchStocktakeButton() {
+    if (stocktakeBatchRunning) {
+      branchStocktakeButton.textContent = 'View adjustment progress';
+      branchStocktakeButton.disabled = false;
+      return;
+    }
+    branchStocktakeButton.textContent = 'Adjust all product movements';
+    branchStocktakeButton.disabled = branchProductsLoading
+      || !selectedBranch.value
+      || branchCatalogSinceBranch !== selectedBranch.value
+      || branchCatalogProducts.length === 0;
+  }
+  function renderStocktakeProducts(force = false) {
+    const query = branchStocktakeFilter.value.trim().toLowerCase();
+    const products = currentStocktakeProducts.filter(product =>
+      [product.product_name, product.product_id].some(value => String(value ?? '').toLowerCase().includes(query)),
+    );
+    const renderKey = `${query}|${products.map(product => `${product.transfer_id}:${product.status}`).join('|')}`;
+    if (!force && renderKey === stocktakeProductRenderKey) return;
+    stocktakeProductRenderKey = renderKey;
+    branchStocktakeProductList.innerHTML = products.length
+      ? products.map(product => {
+        const labels = {completed:'Done', in_progress:'In progress', pending:'Pending', failed:'Failed', cancelled:'Cancelled'};
+        const status = labels[product.status] ? product.status : 'failed';
+        const cancelButton = product.can_cancel
+          ? `<button class="stocktake-cancel-product" type="button" data-stocktake-cancel="${escapeHtml(product.transfer_id)}" aria-label="Cancel movement adjustment for ${escapeHtml(product.product_name)}">Cancel</button>`
+          : '';
+        return `<div class="stocktake-product-row" role="listitem"><div class="stocktake-product-name">${escapeHtml(product.product_name)}<span class="stocktake-product-detail">ID ${escapeHtml(product.product_id)} · Target ${escapeHtml(product.quantity)}</span></div><div class="stocktake-product-state"><span class="stocktake-state state-${status}">${labels[status]}</span>${cancelButton}</div></div>`;
+      }).join('')
+      : '<p class="empty">No products match this filter.</p>';
+  }
+  function stopStocktakePolling() {
+    if (stocktakePollingTimer) clearInterval(stocktakePollingTimer);
+    stocktakePollingTimer = null;
+  }
+  function applyStocktakeProgress(data) {
+    const counts = data.counts || {};
+    document.querySelector('#stocktake-done-count').textContent = counts.completed || 0;
+    document.querySelector('#stocktake-progress-count').textContent = counts.in_progress || 0;
+    document.querySelector('#stocktake-pending-count').textContent = counts.pending || 0;
+    document.querySelector('#stocktake-failed-count').textContent = counts.failed || 0;
+    document.querySelector('#stocktake-cancelled-count').textContent = counts.cancelled || 0;
+    currentStocktakeProducts = data.products || [];
+    const skipped = [];
+    if (currentStocktakeSkipped.replaced) skipped.push(`${currentStocktakeSkipped.replaced} waiting from an earlier adjustment were replaced by this one`);
+    if (currentStocktakeSkipped.pending) skipped.push(`${currentStocktakeSkipped.pending} left out because the branch is applying them right now`);
+    if (currentStocktakeSkipped.negativeZeroed) skipped.push(`${currentStocktakeSkipped.negativeZeroed} negative quantities set to zero`);
+    const skipText = skipped.length ? ` ${skipped.join('; ')}.` : '';
+    branchStocktakeSummary.textContent = `${counts.completed || 0} done; ${counts.in_progress || 0} in progress; ${counts.pending || 0} pending; ${counts.failed || 0} failed; ${counts.cancelled || 0} cancelled.${skipText}`;
+    branchStocktakeCancelAll.disabled = (counts.pending || 0) === 0;
+    renderStocktakeProducts();
+    stocktakeBatchRunning = (counts.pending || 0) + (counts.in_progress || 0) > 0;
+    updateBranchStocktakeButton();
+    if (!stocktakeBatchRunning) stopStocktakePolling();
+  }
+  async function refreshStocktakeProgress() {
+    if (!currentStocktakeBatchId || stocktakeProgressLoading) return;
+    stocktakeProgressLoading = true;
+    try {
+      const response = await fetch(`/api/stock/branch/stocktake-batches/${encodeURIComponent(currentStocktakeBatchId)}/`, {cache:'no-store'});
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.message || 'Stocktake progress is unavailable.');
+      applyStocktakeProgress(data);
+    } catch (error) {
+      branchStocktakeSummary.textContent = error.message;
+    } finally {
+      stocktakeProgressLoading = false;
+    }
+  }
+  async function cancelStocktake(transferId = '') {
+    if (!currentStocktakeBatchId) return;
+    branchStocktakeSummary.textContent = transferId ? 'Cancelling product stocktake...' : 'Cancelling pending stocktakes...';
+    const response = await fetch(`/api/stock/branch/stocktake-batches/${encodeURIComponent(currentStocktakeBatchId)}/`, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(transferId ? {transfer_id: transferId} : {}),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.message || 'Stocktake cancellation failed.');
+    applyStocktakeProgress(data);
+  }
+  branchStocktakeButton.addEventListener('click', async () => {
+    if (stocktakeBatchRunning && currentStocktakeBatchId) {
+      if (!branchStocktakeDialog.open) branchStocktakeDialog.showModal();
+      await refreshStocktakeProgress();
+      return;
+    }
+    const branch = selectedBranch.value;
+    const productCount = branchCatalogProducts.length;
+    if (branchProductsLoading || !branch || branchCatalogSinceBranch !== branch || productCount === 0) return;
+    pendingMovementAdjustment = {branch, productCount};
+    movementAdjustmentConfirmDescription.textContent = `Adjust ${productCount} products at ${branch} using each product's current branch quantity? This replaces both POS stock and movement values.`;
+    movementAdjustmentPin.value = '';
+    movementAdjustmentConfirmStatus.textContent = '';
+    movementAdjustmentConfirmDialog.showModal();
+    movementAdjustmentPin.focus();
+  });
+  async function showMovementAdjustmentProgress(branch, data) {
+    currentStocktakeBatchId = data.batch_id;
+    currentStocktakeBranch = branch;
+    stocktakeBatchRunning = data.queued > 0;
+    currentStocktakeSkipped = {pending: data.skipped_pending || 0, negativeZeroed: data.negative_zeroed || 0, replaced: data.replaced || 0};
+    branchStocktakeBranch.textContent = branch;
+    branchStocktakeFilter.value = '';
+    currentStocktakeProducts = [];
+    stocktakeProductRenderKey = '';
+    if (!branchStocktakeDialog.open) branchStocktakeDialog.showModal();
+    await refreshStocktakeProgress();
+    stopStocktakePolling();
+    if (stocktakeBatchRunning) stocktakePollingTimer = setInterval(refreshStocktakeProgress, 2000);
+    productCatalogStatus.textContent = `Movement adjustments are queued for ${branch}. The branch PC processes them one product at a time on sync.`;
+  }
+  movementAdjustmentConfirmForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (!pendingMovementAdjustment) return;
+    movementAdjustmentSubmit.disabled = true;
+    movementAdjustmentConfirmStatus.textContent = 'Verifying PIN and queueing adjustments...';
+    try {
+      const response = await fetch('/api/stock/branch/stocktake-all/', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({branch: pendingMovementAdjustment.branch, pin: movementAdjustmentPin.value, reference: document.querySelector('#movement-adjustment-reference').value.trim()}),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.message || 'Movement adjustments could not be queued.');
+      const branch = pendingMovementAdjustment.branch;
+      pendingMovementAdjustment = null;
+      movementAdjustmentConfirmDialog.close();
+      movementAdjustmentPin.value = '';
+      document.querySelector('#movement-adjustment-reference').value = '';
+      await showMovementAdjustmentProgress(branch, data);
+    } catch (error) {
+      movementAdjustmentConfirmStatus.textContent = error.message;
+      movementAdjustmentPin.value = '';
+      movementAdjustmentPin.focus();
+    } finally {
+      movementAdjustmentSubmit.disabled = false;
+      updateBranchStocktakeButton();
+    }
+  });
+  document.querySelector('#movement-adjustment-cancel').addEventListener('click', () => {
+    pendingMovementAdjustment = null;
+    movementAdjustmentPin.value = '';
+    movementAdjustmentConfirmDialog.close();
+  });
+  branchStocktakeFilter.addEventListener('input', () => renderStocktakeProducts(true));
+  branchStocktakeProductList.addEventListener('click', async event => {
+    const button = event.target.closest('[data-stocktake-cancel]');
+    if (!button) return;
+    button.disabled = true;
+    try {
+      await cancelStocktake(button.dataset.stocktakeCancel);
+    } catch (error) {
+      branchStocktakeSummary.textContent = error.message;
+      button.disabled = false;
+    }
+  });
+  branchStocktakeCancelAll.addEventListener('click', async () => {
+    if (!window.confirm('Cancel all stocktakes that have not started? A product already in progress cannot be interrupted.')) return;
+    branchStocktakeCancelAll.disabled = true;
+    try {
+      await cancelStocktake();
+    } catch (error) {
+      branchStocktakeSummary.textContent = error.message;
+      branchStocktakeCancelAll.disabled = false;
+    }
+  });
+  document.querySelector('#stocktake-close').addEventListener('click', () => branchStocktakeDialog.close());
+  branchProducts.addEventListener('submit', async event => {
+    const taxForm = event.target.closest('[data-product-tax-rate]');
+    if (!taxForm) return;
+    event.preventDefault();
+    const productId = taxForm.dataset.productTaxRate;
+    const taxInput = taxForm.querySelector('input');
+    const saveButton = taxForm.querySelector('button');
+    saveButton.disabled = true;
+    productCatalogStatus.textContent = 'Saving product tax rate...';
+    try {
+      const response = await fetch('/api/products/tax-rate/', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ branch:selectedBranch.value, product_id:productId, tax_rate:taxInput.value }) });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.message || 'Product tax rate could not be saved.');
+      const product = branchCatalogProducts.find(item => String(item.product_id) === productId);
+      if (product) product.tax_rate = data.tax_rate;
+      productCatalogStatus.textContent = `${data.product_name} tax rate saved at ${data.tax_rate}%. POS branches will receive it on sync.`;
+      renderBranchProducts();
+    } catch (error) {
+      productCatalogStatus.textContent = error.message;
+      saveButton.disabled = false;
+    }
+  });
+  function renameProduct(product, button) {
+    pendingProductRename = { product, button };
+    productRenameDescription.textContent = `Product ID ${product.product_id}. The new name is saved on every branch and sent to each POS on its next sync.`;
+    productRenameName.value = product.product_name;
+    productRenameStatus.className = 'notice';
+    productRenameStatus.textContent = '';
+    productRenameDialog.showModal();
+    productRenameName.focus();
+    productRenameName.select();
+  }
+  const renameStateLabels = { updated:'Updated', waiting:'Updating', offline:'Offline', replaced:'Replaced by a newer name' };
+  function formatRenameTime(value) {
+    return value ? new Intl.DateTimeFormat(undefined, {dateStyle:'medium', timeStyle:'short'}).format(new Date(value)) : '';
+  }
+  function renderRenameStatus(renames) {
+    if (!renames.length) {
+      renameStatusList.innerHTML = '<p class="empty">No products have been renamed on the website yet.</p>';
+      return;
+    }
+    renameStatusList.innerHTML = renames.map(rename => {
+      const branches = rename.branches.map(item => {
+        const detail = item.state === 'updated'
+          ? `Updated ${formatRenameTime(item.confirmed_at)}`
+          : item.last_seen ? `Last online ${formatRenameTime(item.last_seen)}` : 'Branch app has not connected yet';
+        return `<span class="rename-branch ${escapeHtml(item.state)}" title="${escapeHtml(detail)}">${escapeHtml(item.branch)} &middot; ${escapeHtml(renameStateLabels[item.state] || item.state)}</span>`;
+      }).join('');
+      const progress = rename.latest
+        ? `${rename.updated_count} of ${rename.branch_count} branch${rename.branch_count === 1 ? '' : 'es'} updated`
+        : 'Replaced by a newer name';
+      return `<article class="rename-status-item${rename.latest ? '' : ' replaced'}"><h3><s>${escapeHtml(rename.old_name)}</s> &rarr; ${escapeHtml(rename.new_name)}</h3><small>Product ID ${escapeHtml(rename.product_id)} &middot; ${escapeHtml(formatRenameTime(rename.renamed_at))}${rename.renamed_by ? ` by ${escapeHtml(rename.renamed_by)}` : ''} &middot; ${escapeHtml(progress)}</small><div class="rename-branches">${branches || '<small>No branches have this product yet.</small>'}</div></article>`;
+    }).join('');
+  }
+  async function loadRenameStatus() {
+    const query = renameStatusProductId ? `?product_id=${encodeURIComponent(renameStatusProductId)}` : '';
+    try {
+      const response = await fetch(`/api/products/renames/${query}`, { cache:'no-store' });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.message || 'Rename status could not be loaded.');
+      renderRenameStatus(data.renames || []);
+      renameStatusMessage.textContent = `Checked ${formatRenameTime(new Date().toISOString())}. Refreshes every 15 seconds while open.`;
+    } catch (error) {
+      renameStatusMessage.textContent = error.message;
+    }
+  }
+  function openRenameStatus(productId = null) {
+    renameStatusProductId = productId;
+    renameStatusTitle.textContent = productId ? 'Rename progress' : 'Renamed products';
+    renameStatusList.innerHTML = '<p class="empty">Loading...</p>';
+    renameStatusMessage.textContent = '';
+    if (!renameStatusDialog.open) renameStatusDialog.showModal();
+    loadRenameStatus();
+    clearInterval(renameStatusTimer);
+    renameStatusTimer = setInterval(loadRenameStatus, 15000);
+  }
+  document.querySelector('#rename-status-open').addEventListener('click', () => openRenameStatus());
+  document.querySelector('#rename-status-close').addEventListener('click', () => renameStatusDialog.close());
+  renameStatusDialog.addEventListener('close', () => { clearInterval(renameStatusTimer); renameStatusTimer = null; });
+  productRenameCancel.addEventListener('click', () => productRenameDialog.close());
+  productRenameDialog.addEventListener('close', () => { pendingProductRename = null; });
+  productRenameForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (!pendingProductRename) return;
+    const { product } = pendingProductRename;
+    const newName = productRenameName.value.trim().replace(/\s+/g, ' ');
+    if (!newName) {
+      productRenameStatus.className = 'notice error';
+      productRenameStatus.textContent = 'Enter the new product name.';
+      productRenameName.focus();
+      return;
+    }
+    if (newName === product.product_name) {
+      productRenameDialog.close();
+      return;
+    }
+    const submitButton = productRenameForm.querySelector('button[type="submit"]');
+    submitButton.disabled = true;
+    productRenameStatus.className = 'notice';
+    productRenameStatus.textContent = 'Saving product name...';
+    try {
+      const response = await fetch('/api/products/rename/', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ product_id:product.product_id, product_name:newName }) });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.message || 'Product name could not be saved.');
+      branchCatalogProducts.filter(item => String(item.product_id) === String(product.product_id)).forEach(item => { item.product_name = data.product_name; });
+      productRenameDialog.close();
+      productCatalogStatus.textContent = `Renamed ${data.old_name} to ${data.product_name}. POS branches will receive the new name on sync.`;
+      renderBranchProducts();
+      if (window.TheVillageRenameNotices) window.TheVillageRenameNotices.refresh();
+    } catch (error) {
+      productRenameStatus.className = 'notice error';
+      productRenameStatus.textContent = error.message;
+      productRenameName.focus();
+    } finally {
+      submitButton.disabled = false;
+    }
+  });
+  const setStockDialog = document.querySelector('#set-stock-dialog');
+  let setStockProduct = null;
+  function openSetStock(product) {
+    setStockProduct = {product, branch: selectedBranch.value};
+    document.querySelector('#set-stock-product').textContent = `${product.product_name} · ID ${product.product_id} · ${selectedBranch.value}`;
+    document.querySelector('#set-stock-branch').textContent = product.available_quantity ?? '-';
+    document.querySelector('#set-stock-movement').textContent = product.movement_balance ?? '-';
+    document.querySelector('#set-stock-quantity').value = '';
+    document.querySelector('#set-stock-pin').value = '';
+    document.querySelector('#set-stock-reference').value = '';
+    document.querySelector('#set-stock-status').textContent = '';
+    setStockDialog.showModal();
+    document.querySelector('#set-stock-quantity').focus();
+  }
+  document.querySelector('#set-stock-cancel').addEventListener('click', () => setStockDialog.close());
+  document.querySelector('#set-stock-form').addEventListener('submit', async event => {
+    event.preventDefault();
+    if (!setStockProduct) return;
+    const status = document.querySelector('#set-stock-status');
+    const submit = document.querySelector('#set-stock-submit');
+    const pin = document.querySelector('#set-stock-pin');
+    const quantity = document.querySelector('#set-stock-quantity').value;
+    submit.disabled = true;
+    status.textContent = '';
+    try {
+      const response = await fetch('/api/stock/branch/stocktake-one/', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({branch: setStockProduct.branch, product_id: setStockProduct.product.product_id, quantity, pin: pin.value, reference: document.querySelector('#set-stock-reference').value.trim()}),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.message || 'The stock could not be set.');
+      setStockDialog.close();
+      productCatalogStatus.textContent = `${setStockProduct.product.product_name} will be set to ${data.quantity} at ${setStockProduct.branch} on the branch's next sync.`;
+    } catch (error) {
+      status.textContent = error.message;
+      pin.value = '';
+      pin.focus();
+    } finally {
+      submit.disabled = false;
+    }
+  });
+  branchProducts.addEventListener('click', event => {
+    if (branchProductsLoading) return;
+    const renameButton = event.target.closest('[data-product-rename]');
+    if (renameButton) {
+      const product = branchCatalogProducts.find(item => String(item.product_id) === renameButton.dataset.productRename);
+      if (product) renameProduct(product, renameButton);
+      return;
+    }
+    const setStockButton = event.target.closest('[data-product-set-stock]');
+    if (setStockButton) {
+      const product = branchCatalogProducts.find(item => String(item.product_id) === setStockButton.dataset.productSetStock);
+      if (product && selectedBranch.value) openSetStock(product);
+      return;
+    }
+    const movementButton = event.target.closest('[data-product-movement]');
+    if (movementButton) {
+      const product = branchCatalogProducts.find(item => String(item.product_id) === movementButton.dataset.productMovement);
+      if (product && selectedBranch.value) openProductMovementHistory(product);
+      return;
+    }
+    const deleteButton = event.target.closest('[data-product-delete]');
+    if (deleteButton) {
+      event.stopPropagation();
+      const product = branchCatalogProducts.find(item => String(item.product_id) === deleteButton.dataset.productDelete);
+      const branch = selectedBranch.value;
+      if (!product || !branch) return;
+      pendingProductDeletion = { product, branch, button: deleteButton };
+      productDeletePassword.value = '';
+      productDeleteStatus.className = 'notice';
+      productDeleteStatus.textContent = '';
+      productDeleteDialog.showModal();
+      productDeletePassword.focus();
+      void describeProductDeletion(product, branch);
+      return;
+    }
+    if (!event.target.closest('[data-product-select]')) return;
+    const row = event.target.closest('[data-product-id]');
+    if (!row) return;
+    const product = branchCatalogProducts.find(item => String(item.product_id) === row.dataset.productId);
+    if (product) selectProduct(product);
+  });
+  productMovementForm.addEventListener('submit', event => {
+    event.preventDefault();
+    void loadProductMovementHistory();
+  });
+  const productMovementSummary = TheVillageSalesSummary.setup({
+    openButton: document.querySelector('#product-sales-summary-open'),
+    fromInput: productMovementFrom,
+    toInput: productMovementTo,
+    onApply: () => loadProductMovementHistory(),
+    context: () => selectedProductMovement?.branch || '',
+  });
+  productMovementClose.addEventListener('click', () => productMovementDialog.close());
+  // Ask the website which branches this reaches: one that keeps its own products is deleted by itself.
+  async function describeProductDeletion(product, branch) {
+    const submitButton = productDeleteForm.querySelector('button[type="submit"]');
+    const name = `${product.product_name} (Product ID ${product.product_id})`;
+    const current = () => pendingProductDeletion?.product === product && pendingProductDeletion.branch === branch;
+    submitButton.disabled = true;
+    productDeleteDescription.textContent = `Checking which branches have ${name}...`;
+    try {
+      const response = await fetch('/api/products/delete/', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ branch, product_id:product.product_id, preview:true }) });
+      const data = await response.json().catch(() => ({}));
+      if (!current()) return;
+      if (!response.ok) throw new Error(data.message || 'The branches could not be checked. Close this and try again.');
+      const others = data.left_alone.map(item => `${item.branch} uses this number for ${item.product_name}, which stays.`).join(' ');
+      productDeleteDescription.textContent = data.branch_only
+        ? `Delete ${name} at ${branch} only? Other branches are not changed. Historical sales will be kept.`
+        : `Delete ${name} at ${data.branches.length === 1 ? 'this branch' : `these ${data.branches.length} branches`}: ${data.branches.join(', ')}? ${others ? others + ' ' : ''}Historical sales will be kept.`;
+      submitButton.disabled = false;
+    } catch (error) {
+      if (!current()) return;
+      productDeleteDescription.textContent = `Delete ${name}`;
+      productDeleteStatus.className = 'notice error';
+      productDeleteStatus.textContent = error.message;
+    }
+  }
+  productDeleteCancel.addEventListener('click', () => productDeleteDialog.close());
+  productDeleteForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (!pendingProductDeletion) return;
+    const { product, branch, button } = pendingProductDeletion;
+    const submitButton = productDeleteForm.querySelector('button[type="submit"]');
+    submitButton.disabled = true;
+    productDeleteStatus.className = 'notice';
+    productDeleteStatus.textContent = 'Queueing deletion...';
+    try {
+      const response = await fetch('/api/products/delete/', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ branch, product_id:product.product_id, password:productDeletePassword.value }) });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.message || 'Product deletion could not be queued.');
+      productDeleteDialog.close();
+      pendingProductDeletion = null;
+      branchCatalogSince = '';
+      branchCatalogSinceBranch = '';
+      await loadBranchProducts(false);
+      productCatalogStatus.textContent = `Deletion queued for ${product.product_name} (Product ID ${product.product_id}) at ${data.branches.join(', ')}. It will be removed from each branch on its next sync.`;
+    } catch (error) {
+      productDeleteStatus.className = 'notice error';
+      productDeleteStatus.textContent = error.message;
+      productDeletePassword.value = '';
+      productDeletePassword.focus();
+      button.disabled = false;
+    } finally {
+      submitButton.disabled = false;
+    }
+  });
+  refreshStockButton.addEventListener('click', () => loadBranchProducts(true));
+  // After a reload or a branch change, pick up an adjustment that is still running for this
+  // branch, so the button shows its progress instead of starting a second one.
+  async function restoreRunningStocktake(branch) {
+    if (currentStocktakeBranch !== branch) {
+      stopStocktakePolling();
+      currentStocktakeBatchId = '';
+      currentStocktakeBranch = '';
+      stocktakeBatchRunning = false;
+      updateBranchStocktakeButton();
+    }
+    if (!branch || (stocktakeBatchRunning && currentStocktakeBranch === branch)) return;
+    try {
+      const response = await fetch(`/api/stock/branch/stocktake-reports/?${new URLSearchParams({branch, _:Date.now()})}`, {cache:'no-store'});
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || selectedBranch.value !== branch) return;
+      const running = (data.batches || []).find(batch => (batch.pending || 0) + (batch.in_progress || 0) > 0);
+      if (!running) return;
+      currentStocktakeBatchId = running.batch_id;
+      currentStocktakeBranch = branch;
+      currentStocktakeSkipped = {pending: 0, negativeZeroed: 0};
+      branchStocktakeBranch.textContent = branch;
+      stocktakeBatchRunning = true;
+      updateBranchStocktakeButton();
+      stopStocktakePolling();
+      stocktakePollingTimer = setInterval(refreshStocktakeProgress, 3000);
+      void refreshStocktakeProgress();
+    } catch (error) {
+      // The adjust button still works; progress just is not picked up.
+    }
+  }
+  function requestBranchLoad() {
+    void restoreRunningStocktake(selectedBranch.value);
+    loadStockButton.disabled = true;
+    loadStockButton.textContent = 'Loading products...';
+    loadStockButton.setAttribute('aria-busy', 'true');
+    productCatalogStatus.textContent = 'Loading products...';
+    return loadBranchProducts(true);
+  }
+  async function loadStockMovements() {
+    if (stockMovementsLoading) return;
+    const requestId = ++stockMovementsRequestId;
+    stockMovementsController?.abort();
+    if (!activityBranch.value) {
+      movementStatus.textContent = 'Select a branch.';
+      stockMovements.innerHTML = '<p class="empty">Select a branch to view stock activity.</p>';
+      return;
+    }
+
+    const branch = activityBranch.value;
+    const date = activityDate.value;
+    const timezoneOffset = new Date().getTimezoneOffset();
+    const controller = new AbortController();
+    stockMovementsController = controller;
+    stockMovementsLoading = true;
+    try {
+      const response = await fetch(`/api/stock/movements/?branch=${encodeURIComponent(branch)}&date=${encodeURIComponent(date)}&timezone_offset=${encodeURIComponent(timezoneOffset)}&_=${Date.now()}`, { cache: 'no-store', signal: controller.signal });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || 'Stock activity unavailable.');
+      if (requestId !== stockMovementsRequestId || activityBranch.value !== branch) return;
+      const movements = (data.movements || []).sort((left, right) => new Date(right.created_at) - new Date(left.created_at));
+      movementStatus.textContent = `${movements.length} movement${movements.length === 1 ? '' : 's'}`;
+      stockMovements.innerHTML = movements.length
+        ? `<table class="movement-table"><thead><tr><th>Product</th><th>Type</th><th>Quantity</th><th>Source</th><th>Date</th></tr></thead><tbody>${movements.map(movement => { const createdAt = new Date(movement.created_at); const labels = {received:'New stock',sold:'Sold',stocktake:'Movement adjustment',maintained:'Maintained',adjusted:'Adjusted'}; const movementType = String(movement.movement_type || 'adjusted').toLowerCase(); return `<tr><td>${escapeHtml(movement.product_name)}<small>ID ${escapeHtml(movement.product_id)}</small></td><td class="${escapeHtml(movementType)}">${escapeHtml(labels[movementType] || movementType)}</td><td>${escapeHtml(movement.quantity)}</td><td>${escapeHtml(movement.source)}${movement.reference ? `<small>Ref: ${escapeHtml(movement.reference)}</small>` : ''}</td><td><time datetime="${escapeHtml(movement.created_at)}">${escapeHtml(new Intl.DateTimeFormat(undefined, {dateStyle:'medium', timeStyle:'short'}).format(createdAt))}</time></td></tr>`; }).join('')}</tbody></table>`
+        : '<p class="empty">No stock movements recorded yet.</p>';
+    } catch (error) {
+      if (error.name === 'AbortError' || requestId !== stockMovementsRequestId) return;
+      movementStatus.textContent = 'Activity unavailable.';
+      stockMovements.innerHTML = `<p class="empty">${escapeHtml(error.message)}</p>`;
+    } finally {
+      if (requestId === stockMovementsRequestId) {
+        stockMovementsLoading = false;
+        stockMovementsController = null;
+      }
+    }
+  }
+  function updateTransferHistoryLink() {
+    const url = new URL('/stock/transfers/history/', window.location.origin);
+    if (activityBranch.value) url.searchParams.set('branch', activityBranch.value);
+    transferHistoryLink.href = `${url.pathname}${url.search}`;
+  }
+  async function loadStockTransfers() {
+    const requestId = ++stockTransfersRequestId;
+    stockTransfersController?.abort();
+    const controller = new AbortController();
+    stockTransfersController = controller;
+    try {
+      const params = new URLSearchParams();
+      if (transferLogDate.value) params.set('date', transferLogDate.value);
+      const response = await fetch(`/api/stock/transfers/log/?${params}`, { cache: 'no-store', signal: controller.signal });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || 'Transfer log unavailable.');
+      if (requestId !== stockTransfersRequestId) return;
+      const transfers = data.transfers || [];
+      transferStatus.textContent = data.date
+        ? `${transfers.length} transfer${transfers.length === 1 ? '' : 's'} on ${data.date}`
+        : `${transfers.length} recent transfer${transfers.length === 1 ? '' : 's'}`;
+      stockTransfers.innerHTML = transfers.length
+        ? `<table class="transfer-table"><thead><tr><th>Branch</th><th>Product</th><th>Quantity</th><th>Status</th><th>Sent by</th><th>Created</th><th>Completed</th></tr></thead><tbody>${transfers.map(transfer => `<tr><td>${escapeHtml(transfer.branch)}</td><td>${escapeHtml(transfer.product_name)}<small>ID ${escapeHtml(transfer.product_id)}</small></td><td>${escapeHtml(transfer.quantity)}</td><td><span class="transfer-status ${escapeHtml(transfer.status)}">${escapeHtml(transfer.status)}</span></td><td>${escapeHtml(transfer.created_by)}</td><td>${escapeHtml(new Intl.DateTimeFormat(undefined, {dateStyle:'medium', timeStyle:'short'}).format(new Date(transfer.created_at)))}</td><td>${transfer.completed_at ? escapeHtml(new Intl.DateTimeFormat(undefined, {dateStyle:'medium', timeStyle:'short'}).format(new Date(transfer.completed_at))) : '-'}</td></tr>`).join('')}</tbody></table>`
+        : '<p class="empty">No stock transfers recorded yet.</p>';
+    } catch (error) {
+      if (requestId !== stockTransfersRequestId || error.name === 'AbortError') return;
+      transferStatus.textContent = 'Log unavailable.';
+      stockTransfers.innerHTML = `<p class="empty">${escapeHtml(error.message)}</p>`;
+    } finally {
+      if (requestId === stockTransfersRequestId) stockTransfersController = null;
+    }
+  }
+  transferLogDate.addEventListener('change', loadStockTransfers);
+  document.querySelector('#clear-transfer-date').addEventListener('click', () => {
+    transferLogDate.value = '';
+    loadStockTransfers();
+  });
+  async function refreshBranches() {
+    const requestId = ++branchRefreshRequestId;
+    branchRefreshController?.abort();
+    const controller = new AbortController();
+    branchRefreshController = controller;
+    try {
+      const previousBranch = selectedBranch.value;
+      const response = await fetch(`/api/branches/?scope=main_stock&_=${Date.now()}`, { cache: 'no-store', signal: controller.signal });
+      const data = await response.json();
+      if (requestId !== branchRefreshRequestId) return;
+      const hiddenBranchNames = new Set((data.hidden_branches || []).map(name => String(name).trim().toLowerCase()));
+      const hiddenBranchesNote = document.querySelector('#hidden-branches-note');
+      hiddenBranchesNote.hidden = !hiddenBranchNames.size;
+      hiddenBranchesNote.textContent = `${hiddenBranchNames.size} hidden · Manage`;
+      let currentBranch = selectedBranch.value || localStorage.getItem(selectedBranchKey) || '';
+      if (hiddenBranchNames.has(currentBranch.trim().toLowerCase())) {
+        currentBranch = '';
+        localStorage.removeItem(selectedBranchKey);
+      }
+      const branches = data.branches || [];
+      const availableBranches = branches.filter(branch => branch.online === true);
+      onlineBranchNames = new Set(availableBranches.map(branch => String(branch.name).trim().toLowerCase()));
+      const currentBranchOption = currentBranch && !availableBranches.some(branch => branch.name === currentBranch)
+        ? `<option value="${escapeHtml(currentBranch)}">${escapeHtml(currentBranch)} (reconnecting...)</option>`
+        : '';
+      const branchOptions = availableBranches.length || currentBranchOption
+        ? '<option value="">Select branch</option>' + availableBranches.map(branch => `<option value="${escapeHtml(branch.name)}">${escapeHtml(branch.name)}</option>`).join('') + currentBranchOption
+        : '<option value="">No online branches</option>';
+      selectedBranch.innerHTML = branchOptions;
+      activityBranch.innerHTML = branchOptions;
+      if (!currentBranch && availableBranches.length) selectedBranch.value = availableBranches[0].name;
+      if (currentBranch && [...selectedBranch.options].some(option => option.value === currentBranch)) selectedBranch.value = currentBranch;
+      if (currentBranch && [...activityBranch.options].some(option => option.value === currentBranch)) activityBranch.value = currentBranch;
+      updateTransferHistoryLink();
+      selectedBranchName.textContent = selectedBranch.value || 'No online branch';
+      if (selectedBranch.value && selectedBranch.value !== previousBranch) selectedBranch.dispatchEvent(new Event('change'));
+    } catch (error) {
+      if (error.name === 'AbortError' || requestId !== branchRefreshRequestId) return;
+      onlineBranchNames.clear();
+      if (!selectedBranch.options.length) selectedBranch.innerHTML = '<option value="">Branches unavailable</option>';
+      if (!activityBranch.options.length) activityBranch.innerHTML = '<option value="">Branches unavailable</option>';
+    } finally {
+      if (requestId === branchRefreshRequestId) branchRefreshController = null;
+    }
+  }
+  function setBranchCardsLoading(isLoading) {
+    branchLoadingCards.forEach(card => {
+      card.classList.toggle('is-loading', isLoading);
+      card.setAttribute('aria-busy', String(isLoading));
+    });
+  }
+  function setupProductSearch(control) {
+    let products = [];
+    let timer;
+    const openOptions = () => control.options?.classList.add('is-open');
+    const catalogProducts = () => branchCatalogProducts;
+    const filterProducts = query => catalogProducts().filter(product => [product.product_name, product.product_code, product.barcode, product.product_id].some(value => String(value ?? '').toLowerCase().includes(query)));
+    const applySelectedProduct = () => {
+      const selected = [...products, ...branchCatalogProducts].find(product => product.product_name === control.input.value);
+      if (!selected) return;
+      control.id.value = selected.product_id;
+      control.name.value = selected.product_name;
+      if (branchPriceInput) void loadSelectedBranchPrice(selected.product_id, selected.product_name);
+      closePickerOptions(control.options);
+    };
+    control.input.addEventListener('input', () => {
+      control.id.value = ''; control.name.value = '';
+      applySelectedProduct();
+      openOptions();
+      const query = control.input.value.trim().toLowerCase();
+      products = filterProducts(query);
+      if (control.options) renderPickerOptions(control.options, products);
+      clearTimeout(timer);
+      timer = setTimeout(async () => {
+        const searchQuery = control.input.value.trim();
+        const sourceBranch = selectedBranch.value;
+        if (!sourceBranch) { control.list.innerHTML = ''; return; }
+        if (searchQuery.length < 2) { control.list.innerHTML = ''; return; }
+        try {
+          const response = await fetch(`/api/products/?q=${encodeURIComponent(searchQuery)}&branch=${encodeURIComponent(sourceBranch)}&_=${Date.now()}`, { cache: 'no-store' });
+          const data = await response.json();
+          products = (data.products || filterProducts(searchQuery.toLowerCase())).filter(product => [product.product_name, product.product_code, product.barcode, product.product_id].some(value => String(value ?? '').toLowerCase().includes(searchQuery.toLowerCase()))).slice(0, 100);
+          control.list.innerHTML = productOptions(products);
+          if (control.options) renderPickerOptions(control.options, products);
+        } catch (error) { control.list.innerHTML = ''; }
+      }, 180);
+    });
+    control.input.addEventListener('change', applySelectedProduct);
+    control.input.addEventListener('focus', () => {
+      if (!control.options) return;
+      products = filterProducts(control.input.value.trim().toLowerCase());
+      renderPickerOptions(control.options, products);
+    });
+    control.options?.addEventListener('mousedown', event => event.preventDefault());
+    control.options?.addEventListener('click', event => {
+      const option = event.target.closest('[data-product-id]');
+      if (!option) return;
+      const product = products.find(item => String(item.product_id) === option.dataset.productId)
+        || branchCatalogProducts.find(item => String(item.product_id) === option.dataset.productId);
+      if (!product) return;
+      setSelectedProduct(product);
+      closePickerOptions(control.options);
+    });
+  }
+  branchProductSearch.addEventListener('input', renderBranchProducts);
+  highlightDuplicatesButton.addEventListener('click', () => {
+    highlightDuplicates = !highlightDuplicates;
+    renderBranchProducts();
+  });
+  highlightLowPricesButton.addEventListener('click', () => {
+    highlightLowPrices = !highlightLowPrices;
+    renderBranchProducts();
+  });
+  lowPriceLimitInput.addEventListener('input', renderBranchProducts);
+  function updateAdjustCostsSummary() {
+    const withCost = branchCatalogProducts.filter(hasCost).length;
+    const zero = branchCatalogProducts.filter(isZeroCost).length;
+    const copy = adjustCostsSkipZero.checked ? withCost - zero : withCost;
+    const branch = selectedBranch.value;
+    document.querySelector('#adjust-costs-total').textContent = withCost.toLocaleString();
+    document.querySelector('#adjust-costs-zero').textContent = zero.toLocaleString();
+    document.querySelector('#adjust-costs-copy').textContent = copy.toLocaleString();
+    let warning = '';
+    if (!copy) warning = adjustCostsSkipZero.checked ? `Every cost at ${branch} is 0.00, so there is nothing to copy. Enter the real costs at ${branch} first, or choose another branch.` : '';
+    else if (!adjustCostsSkipZero.checked && zero) warning = `${zero.toLocaleString()} product${zero === 1 ? '' : 's'} will be set to a cost of 0.00 at every branch.`;
+    adjustCostsWarning.textContent = warning;
+    adjustCostsWarning.hidden = !warning;
+    adjustCostsSubmit.disabled = !copy;
+  }
+  adjustAllCostsButton.addEventListener('click', () => {
+    if (!selectedBranch.value) return;
+    document.querySelector('#adjust-costs-branch').textContent = selectedBranch.value;
+    adjustCostsSkipZero.checked = true;
+    adjustCostsStatus.className = 'notice';
+    adjustCostsStatus.textContent = '';
+    updateAdjustCostsSummary();
+    adjustCostsDialog.showModal();
+  });
+  adjustCostsSkipZero.addEventListener('change', updateAdjustCostsSummary);
+  const costProgressDialog = document.querySelector('#cost-progress-dialog');
+  let costProgressTimer = null;
+  const costStateLabels = { done:'Done', updating:'Updating', offline:'Offline', needs_update:'Needs TheVillage 1.44' };
+  async function loadCostProgress() {
+    try {
+      const response = await fetch(`/api/products/cost-price/progress/?_=${Date.now()}`, { cache:'no-store' });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || 'Progress could not be loaded.');
+      const branches = data.branches || [];
+      const done = branches.filter(item => item.state === 'done').length;
+      document.querySelector('#cost-progress-summary').textContent = branches.length
+        ? `${done} of ${branches.length} branch${branches.length === 1 ? '' : 'es'} done` + (data.waiting ? ` · ${Number(data.waiting).toLocaleString()} cost price${data.waiting === 1 ? '' : 's'} still to apply` : '')
+        : 'No branches found.';
+      document.querySelector('#cost-progress-fill').style.width = branches.length ? `${Math.round(done / branches.length * 100)}%` : '0%';
+      document.querySelector('#cost-progress-list').innerHTML = branches.map(item => {
+        const left = Number(item.waiting) || 0;
+        const detail = item.state === 'done' ? 'All cost prices applied'
+          : item.state === 'needs_update' ? `${left.toLocaleString()} waiting · install TheVillage 1.44 at this branch`
+          : item.state === 'offline' ? `${left.toLocaleString()} waiting · applies when the branch comes online`
+          : `${left.toLocaleString()} left to apply`;
+        const cancel = left ? `<button class="cost-cancel-button" type="button" data-cost-cancel="${escapeHtml(item.branch)}">Cancel</button>` : '';
+        return `<div class="cost-progress-row"><div><strong>${escapeHtml(item.branch)}</strong><small>${escapeHtml(detail)}</small></div><div class="cost-row-end">${cancel}<span class="cost-state ${escapeHtml(item.state)}">${escapeHtml(costStateLabels[item.state] || item.state)}</span></div></div>`;
+      }).join('');
+      document.querySelector('#cost-progress-cancel-all').hidden = !Number(data.waiting);
+    } catch (error) {
+      document.querySelector('#cost-progress-summary').textContent = error.message;
+    }
+  }
+  function openCostProgress() {
+    if (!costProgressDialog.open) costProgressDialog.showModal();
+    loadCostProgress();
+    clearInterval(costProgressTimer);
+    costProgressTimer = setInterval(loadCostProgress, 5000);
+  }
+  costProgressDialog.addEventListener('close', () => { clearInterval(costProgressTimer); costProgressTimer = null; });
+  document.querySelector('#cost-progress-close').addEventListener('click', () => costProgressDialog.close());
+  document.querySelector('#cost-progress-open').addEventListener('click', openCostProgress);
+  async function cancelCostUpdates(branch, button) {
+    const where = branch ? `at ${branch}` : 'at ALL branches';
+    if (!confirm(`Cancel the cost price updates still waiting ${where}?\n\nBranches that have not applied them yet will keep their current cost, and the website goes back to the old cost. Branches already marked Done are not changed.`)) return;
+    if (button) button.disabled = true;
+    try {
+      const response = await fetch('/api/products/cost-price/cancel/', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ branch }) });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.message || 'The cost updates could not be cancelled.');
+      const count = Number(data.cancelled) || 0;
+      productCatalogStatus.textContent = `Cancelled ${count.toLocaleString()} waiting cost price${count === 1 ? '' : 's'} ${where}.`;
+      await loadCostProgress();
+      if (selectedBranch.value) loadBranchProducts(false);
+    } catch (error) {
+      document.querySelector('#cost-progress-summary').textContent = error.message;
+      if (button) button.disabled = false;
+    }
+  }
+  document.querySelector('#cost-progress-cancel-all').addEventListener('click', event => cancelCostUpdates('', event.currentTarget));
+  document.querySelector('#cost-progress-list').addEventListener('click', event => {
+    const button = event.target.closest('[data-cost-cancel]');
+    if (button) cancelCostUpdates(button.dataset.costCancel, button);
+  });
+  document.querySelector('#adjust-costs-cancel').addEventListener('click', () => adjustCostsDialog.close());
+  adjustCostsForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    const branch = selectedBranch.value;
+    if (!branch) return;
+    adjustCostsSubmit.disabled = true;
+    adjustCostsStatus.className = 'notice';
+    adjustCostsStatus.textContent = `Copying cost prices from ${branch}...`;
+    try {
+      const response = await fetch('/api/products/cost-price/copy-branch/', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ branch, skip_zero:adjustCostsSkipZero.checked }) });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.message || 'Cost prices could not be copied.');
+      const branchCount = Number(data.branch_count) || 0;
+      const message = Number(data.updated_rows)
+        ? `Cost prices from ${data.branch} saved for ${branchCount} other branch${branchCount === 1 ? '' : 'es'} (${Number(data.updated_rows).toLocaleString()} product rows changed). Each branch applies them on its next sync.`
+        : `All branches already have the same cost prices as ${data.branch}.`;
+      adjustCostsStatus.className = 'notice ok';
+      adjustCostsStatus.textContent = message;
+      productCatalogStatus.textContent = message;
+      if (Number(data.updated_rows)) {
+        adjustCostsDialog.close();
+        openCostProgress();
+      }
+    } catch (error) {
+      adjustCostsStatus.className = 'notice error';
+      adjustCostsStatus.textContent = error.message;
+      adjustCostsSubmit.disabled = false;
+    }
+  });
+  function localDateValue(offsetDays = 0) {
+    const day = new Date();
+    day.setDate(day.getDate() + offsetDays);
+    return `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
+  }
+  function setMovementDate(value) {
+    if (productMovementDate.value === value) return;
+    productMovementDate.value = value;
+    productMovementDate.dispatchEvent(new Event('change'));
+  }
+  // Open the calendar wherever the date box is clicked, not only on the small icon.
+  productMovementDate.addEventListener('click', () => { try { productMovementDate.showPicker(); } catch (error) {} });
+  document.querySelector('#moved-date-yesterday').addEventListener('click', () => setMovementDate(localDateValue(-1)));
+  document.querySelector('#moved-date-today').addEventListener('click', () => setMovementDate(localDateValue(0)));
+  highlightMovedButton.addEventListener('click', () => {
+    highlightMoved = !highlightMoved;
+    renderBranchProducts();
+  });
+  highlightZeroCostButton.addEventListener('click', () => {
+    highlightZeroCost = !highlightZeroCost;
+    renderBranchProducts();
+  });
+  highlightCostAboveButton.addEventListener('click', () => {
+    highlightCostAbove = !highlightCostAbove;
+    renderBranchProducts();
+  });
+  productMovementDate.addEventListener('change', () => {
+    branchCatalogSince = '';
+    branchCatalogSinceBranch = '';
+    loadBranchProducts(true);
+  });
+  sectionJumpButton.addEventListener('click', () => {
+    const target = document.querySelector(sectionJumpButton.dataset.target);
+    target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+  const sectionObserver = new IntersectionObserver(entries => {
+    const visibleSection = entries.find(entry => entry.isIntersecting);
+    if (!visibleSection) return;
+    const showingProducts = visibleSection.target === productsPanel;
+    sectionJumpButton.textContent = showingProducts ? 'Stock activity' : 'Products';
+    sectionJumpButton.setAttribute('aria-label', showingProducts ? 'Go to stock activity' : 'Go to products');
+    sectionJumpButton.dataset.target = showingProducts ? '#stock-activity-panel' : '#products-panel';
+    sectionJumpButton.classList.add('visible');
+  }, { threshold: 0.35 });
+  sectionObserver.observe(productsPanel);
+  sectionObserver.observe(stockActivityPanel);
+  selectedBranch.addEventListener('change', async () => {
+    branchCatalogSince = '';
+    branchCatalogSinceBranch = '';
+    setBranchCardsLoading(true);
+    localStorage.setItem(selectedBranchKey, selectedBranch.value);
+    productSearches.forEach(control => {
+      control.input.value = ''; control.id.value = ''; control.name.value = ''; control.list.innerHTML = '';
+    });
+    branchCurrentPrice.value = '';
+    branchPriceInput.value = '';
+    branchPriceInput.placeholder = 'Current price appears after selecting a product';
+    clearBranchCostFields();
+    branchProductSearch.value = '';
+    activityBranch.value = selectedBranch.value;
+    updateTransferHistoryLink();
+    branchProducts.innerHTML = '<p class="empty loading-state"><span class="loading-spinner" aria-hidden="true"></span>Loading products...</p>';
+    stockMovements.innerHTML = '<p class="empty loading-state"><span class="loading-spinner" aria-hidden="true"></span>Loading stock activity...</p>';
+    try {
+      await Promise.all([requestBranchLoad(), loadStockMovements()]);
+    } finally {
+      setBranchCardsLoading(false);
+    }
+  });
+  activityBranch.addEventListener('change', () => {
+    updateTransferHistoryLink();
+    loadStockMovements();
+  });
+  activityDate.addEventListener('change', loadStockMovements);
+  loadStockButton.addEventListener('click', requestBranchLoad);
+  async function refreshAll() {
+    if (refreshAllLoading) return;
+    refreshAllLoading = true;
+    setBranchCardsLoading(true);
+    try {
+      await refreshBranches();
+      await Promise.all([loadBranchProducts(false), loadStockMovements(), loadStockTransfers()]);
+    } finally {
+      setBranchCardsLoading(false);
+      refreshAllLoading = false;
+    }
+  }
+  mainStockForm.addEventListener('submit', event => {
+    event.preventDefault(); mainStockNotice.className = 'notice'; mainStockNotice.textContent = '';
+    try {
+      if (!selectedBranch.value) throw new Error('Select a connected branch first.');
+      const productId = document.querySelector('#main-stock-product').value;
+      const productName = document.querySelector('#main-stock-name').value;
+      const quantity = document.querySelector('#main-stock-quantity').value;
+      const referenceInput = document.querySelector('#main-stock-reference');
+      const reference = referenceInput.value.trim();
+      if (!productId || !productName) throw new Error('Select a product from the branch stock list first.');
+      if (!Number.isFinite(Number(quantity)) || Number(quantity) < 0 || !Number.isInteger(Number(quantity))) throw new Error('Enter a non-negative whole-number stock value.');
+      if (!reference) throw new Error('Enter a reference: why this stock take is being done.');
+      mainStockQueue.push({ product_id: productId, product_name: productName, quantity, branch: selectedBranch.value, reference });
+      mainStockForm.reset();
+      ['#main-stock-search', '#main-stock-product', '#main-stock-name', '#main-stock-quantity', '#main-stock-reference'].forEach(selector => { document.querySelector(selector).value = ''; });
+      closePickerOptions(document.querySelector('#main-stock-product-options'));
+      renderMainStockQueue();
+      mainStockNotice.className = 'notice ok';
+      mainStockNotice.textContent = `${mainStockQueue.length} stock take${mainStockQueue.length === 1 ? '' : 's'} queued.`;
+      void processMainStockQueue();
+    } catch (error) { mainStockNotice.className = 'notice error'; mainStockNotice.textContent = error.message; }
+  });
+  async function processMainStockQueue() {
+    if (mainStockQueueProcessing) return;
+    mainStockQueueProcessing = true;
+    while (mainStockQueue.length) {
+      const stockTake = mainStockQueue.shift();
+      activeMainStockTake = stockTake;
+      renderMainStockQueue();
+      try {
+        mainStockNotice.className = 'notice';
+        mainStockNotice.textContent = `Updating ${stockTake.product_name}... ${mainStockQueue.length ? `${mainStockQueue.length} more queued.` : ''}`;
+        const response = await fetch('/api/stock/main/adjust/', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(stockTake) });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.message || 'Main stock could not be updated.');
+        mainStockNotice.className = 'notice ok';
+        mainStockNotice.textContent = `${stockTake.product_name} main and ${data.branch} stock: ${data.quantity}.${mainStockQueue.length ? ` ${mainStockQueue.length} more queued.` : ''}`;
+        await loadBranchProducts(false);
+        await loadStockMovements();
+      } catch (error) {
+        mainStockNotice.className = 'notice error';
+        mainStockNotice.textContent = `${stockTake.product_name} failed: ${error.message}`;
+      }
+      activeMainStockTake = null;
+      renderMainStockQueue();
+    }
+    mainStockQueueProcessing = false;
+  }
+  transferForm.addEventListener('submit', event => {
+    event.preventDefault(); transferNotice.className = 'notice'; transferNotice.textContent = '';
+    try {
+      const transferSearch = document.querySelector('#transfer-search');
+      const transferProduct = document.querySelector('#transfer-product');
+      const transferName = document.querySelector('#transfer-name');
+      const transferQuantity = document.querySelector('#transfer-quantity').value;
+      const typedProduct = branchCatalogProducts.find(product => product.product_name.trim().toLowerCase() === transferSearch.value.trim().toLowerCase());
+      if (typedProduct) {
+        transferProduct.value = typedProduct.product_id;
+        transferName.value = typedProduct.product_name;
+      }
+      if (!selectedBranch.value) throw new Error('Select a connected branch first.');
+      if (!onlineBranchNames.has(selectedBranch.value.trim().toLowerCase())) throw new Error(`${selectedBranch.value} is offline or reconnecting; no transfer was sent. Select an online branch and try again.`);
+      if (!transferProduct.value || !transferName.value) throw new Error('Select a product from the selected branch product list first.');
+      if (!Number.isFinite(Number(transferQuantity)) || Number(transferQuantity) <= 0) throw new Error('Enter a positive transfer quantity.');
+      transferQueue.push({ product_id: transferProduct.value, product_name: transferName.value, quantity: transferQuantity, branch: selectedBranch.value });
+      transferForm.reset(); transferSearch.focus();
+      renderTransferQueue();
+      transferNotice.className = 'notice ok';
+      transferNotice.textContent = `${transferQueue.length} transfer${transferQueue.length === 1 ? '' : 's'} queued for sending.`;
+      void processTransferQueue();
+    } catch (error) { transferNotice.className = 'notice error'; transferNotice.textContent = error.message; }
+  });
+  async function processTransferQueue() {
+    if (transferQueueProcessing) return;
+    transferQueueProcessing = true;
+    while (transferQueue.length) {
+      const transfer = transferQueue.shift();
+      activeTransfer = transfer;
+      renderTransferQueue();
+      try {
+        transferNotice.className = 'notice';
+        transferNotice.textContent = `Sending ${transfer.product_name}... ${transferQueue.length ? `${transferQueue.length} more queued.` : ''}`;
+        const response = await fetch('/api/stock/transfers/', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(transfer) });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.message || 'Stock transfer could not be queued.');
+        transferNotice.className = 'notice ok';
+        transferNotice.textContent = `${data.transfer.product_name} transfer queued for ${data.transfer.branch}.${transferQueue.length ? ` ${transferQueue.length} more queued.` : ''}`;
+        await loadStockTransfers();
+      } catch (error) {
+        transferNotice.className = 'notice error';
+        transferNotice.textContent = `${transfer.product_name} failed: ${error.message}`;
+      }
+      activeTransfer = null;
+      renderTransferQueue();
+    }
+    transferQueueProcessing = false;
+  }
+  function setBranchProductFormState(enabled) {
+    branchProductFormWrap.classList.toggle('is-open', enabled);
+    branchProductToggle.classList.toggle('is-on', enabled);
+    branchProductToggle.setAttribute('aria-pressed', String(enabled));
+    branchProductToggle.textContent = enabled ? 'Turn off new product fields' : 'Turn on new product fields';
+    branchProductForm.querySelectorAll('input, button').forEach(control => {
+      if (control === branchProductSubmit) {
+        control.disabled = !enabled;
+        return;
+      }
+      control.disabled = !enabled;
+    });
+    if (!enabled) {
+      branchProductForm.reset();
+      branchProductNotice.className = 'notice';
+      branchProductNotice.textContent = '';
+    } else {
+      void loadNextBranchProductId();
+    }
+  }
+  branchProductToggle.addEventListener('click', () => setBranchProductFormState(!branchProductFormWrap.classList.contains('is-open')));
+  branchProductId.addEventListener('input', () => { const productId = Number(branchProductId.value); branchProductCode.value = Number.isSafeInteger(productId) ? String(productId + 1) : ''; });
+  function setNextBranchProductId(productId) {
+    const nextProductId = Number(productId) + 1;
+    branchProductId.value = Number.isSafeInteger(nextProductId) ? String(nextProductId) : '';
+    branchProductCode.value = Number.isSafeInteger(nextProductId) ? String(nextProductId + 1) : '';
+  }
+  // The server remembers the last Product ID used, so the form starts after it, not at 12100000.
+  async function loadNextBranchProductId() {
+    const hint = document.querySelector('#branch-product-last-id');
+    try {
+      const response = await fetch(`/api/products/next-id/?_=${Date.now()}`, {cache:'no-store'});
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.next_product_id) throw new Error();
+      branchProductId.value = String(data.next_product_id);
+      branchProductCode.value = String(data.next_product_id + 1);
+      hint.textContent = data.last_product_id ? `Last used: ${data.last_product_id}` : 'No product added yet.';
+    } catch {
+      if (!branchProductId.value) setNextBranchProductId(12099999);
+      hint.textContent = 'Could not load the last used ID. A taken ID is skipped automatically.';
+    }
+  }
+  void loadNextBranchProductId();
+  setBranchProductFormState(false);
+  branchProductForm.addEventListener('submit', async event => {
+    event.preventDefault(); branchProductSubmit.disabled = true; branchProductNotice.className = 'notice'; branchProductNotice.textContent = '';
+    try {
+      if (!selectedBranch.value) throw new Error('Select a connected branch first.');
+      const costPrice = document.querySelector('#branch-product-cost').value.trim();
+      if (!(Number(costPrice) > 0)) throw new Error('Enter a cost price greater than zero.');
+      const response = await fetch('/api/products/create/', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ branch:selectedBranch.value, product_id:document.querySelector('#branch-product-id').value, product_name:document.querySelector('#branch-product-name').value, product_code:document.querySelector('#branch-product-code').value, barcode:document.querySelector('#branch-product-barcode').value, initial_quantity:document.querySelector('#branch-product-quantity').value, cost_price:costPrice, selling_price:document.querySelector('#branch-product-price').value, tax_rate:document.querySelector('#branch-product-tax-rate').value }) });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.message || 'Branch product could not be queued.');
+      const branchCount = data.branches?.length ?? 1;
+      branchProductNotice.className = 'notice ok'; branchProductNotice.textContent = `${data.skipped_taken_id ? `Product ID ${data.requested_product_id} was taken, so ${data.product_id} was used. ` : ''}${data.product_name} (ID ${data.product_id}) queued for ${branchCount} branch${branchCount === 1 ? '' : 'es'}. Offline branches will create it on their next sync.`; branchProductForm.reset(); setNextBranchProductId(data.product_id); void loadNextBranchProductId();
+    } catch (error) { branchProductNotice.className = 'notice error'; branchProductNotice.textContent = error.message; }
+    finally { branchProductSubmit.disabled = false; }
+  });
+  branchPriceForm.addEventListener('submit', async event => {
+    event.preventDefault(); branchPriceSubmit.disabled = true; branchPriceNotice.className = 'notice'; branchPriceNotice.textContent = '';
+    try {
+      if (!selectedBranch.value) throw new Error('Select a connected branch first.');
+      if (!branchPriceProduct.value || !branchPriceName.value) throw new Error('Select a branch product from the product list first.');
+      const costValue = branchCostInput.value.trim();
+      const priceValue = branchPriceInput.value.trim();
+      const costChanged = costValue !== '' && (branchCurrentCost.value === '' || Number(costValue) !== Number(branchCurrentCost.value));
+      const priceChanged = priceValue !== '' && Number(priceValue) !== Number(branchCurrentPrice.value || 0);
+      const sendPrice = priceChanged || (!costChanged && priceValue !== '');
+      if (!costChanged && !sendPrice) throw new Error('Enter a new cost price or selling price.');
+      const messages = [];
+      if (costChanged) {
+        const response = await fetch('/api/products/cost-price/', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ branch:selectedBranch.value, product_id:branchPriceProduct.value, cost_price:costValue }) });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.message || 'Cost price could not be saved.');
+        const costBranches = Number(data.branch_count) || 0;
+        branchCatalogProducts.filter(item => String(item.product_id) === String(data.product_id)).forEach(item => { item.cost_price = data.cost_price; });
+        branchCurrentCost.value = data.cost_price; branchCostInput.value = data.cost_price;
+        messages.push(`Cost price ${data.cost_price} saved for ${costBranches} branch${costBranches === 1 ? '' : 'es'} (see Cost updates for progress).`);
+        renderBranchProducts();
+      }
+      if (sendPrice) {
+        const response = await fetch('/api/stock/prices/', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ branch:selectedBranch.value, product_id:branchPriceProduct.value, product_name:branchPriceName.value, selling_price:priceValue }) });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error([...messages, data.message || 'Branch price update could not be queued.'].join(' '));
+        const branchCount = data.branch_count ?? data.branches?.length ?? 1;
+        messages.push(`Selling price queued for ${branchCount} branch${branchCount === 1 ? '' : 'es'}.`);
+      }
+      branchPriceNotice.className = 'notice ok'; branchPriceNotice.textContent = `${branchPriceName.value}: ${messages.join(' ')} Each branch will apply it on its next sync.`;
+    } catch (error) { branchPriceNotice.className = 'notice error'; branchPriceNotice.textContent = error.message; }
+    finally { branchPriceSubmit.disabled = false; }
+  });
+  productSearches.forEach(setupProductSearch);
+  const today = new Date();
+  activityDate.value = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+  transferLogDate.value = activityDate.value;
+  productMovementDate.value = activityDate.value;
+  document.addEventListener('click', event => {
+    if (!event.target.closest('.product-picker')) productSearches.forEach(control => closePickerOptions(control.options));
+  });
+  refreshAll();
+  setInterval(refreshBranches, 30000);
+  setInterval(() => {
+    loadBranchProducts(false);
+    loadStockMovements();
+    loadStockTransfers();
+  }, 30000);
+</script>
+{% include 'thevillage/_bandwidth_meter.html' %}
+</body>
+</html>
