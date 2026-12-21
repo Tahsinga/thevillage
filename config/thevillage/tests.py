@@ -1216,7 +1216,7 @@ class StockTransferTests(TestCase):
 
 	def test_sign_out_works_from_each_page_with_csrf_enforced(self):
 		client = self.client_class(enforce_csrf_checks=True)
-		for page in ('/', '/stock/', '/stock/product-matrix/', '/history/', '/stock/movements/history/', '/stock/movement-adjustments/', '/users/'):
+		for page in ('/sale-control/', '/stock/', '/stock/product-matrix/', '/history/', '/stock/movements/history/', '/stock/movement-adjustments/', '/users/'):
 			client.force_login(self.admin)
 			page_response = client.get(page)
 			self.assertEqual(page_response.status_code, 200, page)
@@ -1593,7 +1593,7 @@ class StockTransferTests(TestCase):
 		self.client.logout()
 		self.assertEqual(self.client.get('/bandwidth/').status_code, 302)
 		self.client.force_login(self.admin)
-		self.assertContains(self.client.get('/'), 'id="api-bandwidth-meter" href="/bandwidth/"')
+		self.assertContains(self.client.get('/sale-control/'), 'id="api-bandwidth-meter" href="/bandwidth/"')
 		page = self.client.get('/bandwidth/')
 		self.assertContains(page, 'API data received today')
 		self.assertContains(page, 'Daily log')
@@ -3575,7 +3575,7 @@ class DeletionQueueTests(TestCase):
 		self.assertEqual(self.client.get('/api/main-sync/').json()['pending_count'], 1)
 
 	def test_dashboard_and_queue_are_not_cached(self):
-		self.assertEqual(self.client.get('/').headers['Cache-Control'], 'no-store, no-cache, must-revalidate, max-age=0')
+		self.assertEqual(self.client.get('/sale-control/').headers['Cache-Control'], 'no-store, no-cache, must-revalidate, max-age=0')
 		self.assertEqual(self.client.get('/api/main-sync/').headers['Cache-Control'], 'no-store, no-cache, must-revalidate, max-age=0')
 
 	def test_confirmation_moves_record_to_processed_count(self):
@@ -4543,12 +4543,27 @@ class DailySalesTests(TestCase):
 		with patch('thevillage.views.timezone.now', return_value=datetime(2026, 12, 20, 22, 30, tzinfo=datetime_timezone.utc)):
 			self.assertEqual(self.client.get('/api/sales/daily/').json()['date'], '2026-12-21')
 
+	def test_the_site_opens_on_daily_sales(self):
+		self.assertRedirects(self.client.get('/'), '/sales/')
+		self.assertContains(self.client.get('/sales/'), 'href="/sale-control/"')
+		self.assertContains(self.client.get('/sale-control/'), 'href="/sales/"')
+		self.client.logout()
+		self.assertRedirects(self.client.get('/'), '/login/?next=/')
+		self.assertEqual(self.client.get('/sale-control/').status_code, 302)
+
 	def test_daily_sales_opens_the_products_page(self):
 		self.assertContains(self.client.get('/sales/'), 'href="/sales/products/"')
 		self.assertContains(self.client.get('/sales/products/'), 'href="/sales/"')
 
+	def test_sales_pages_can_be_swapped_without_reloading(self):
+		for path in ('/sales/', '/sales/products/'):
+			page = self.client.get(path).content.decode().replace('\r\n', '\n')
+			self.assertIn('thevillage/sales_pages.', page)
+			self.assertIn('</div>\n<script>\n(() => {', page)
+			self.assertIn('window.TheVillagePage', page)
+
 	def test_pages_have_the_loading_circle(self):
-		for path in ('/login/', '/', '/sales/', '/sales/products/', '/stock/', '/stock/product-matrix/', '/history/'):
+		for path in ('/login/', '/sale-control/', '/sales/', '/sales/products/', '/stock/', '/stock/product-matrix/', '/history/'):
 			self.assertContains(self.client.get(path, follow=True), 'thevillage/loading.')
 
 	def test_bad_dates_are_rejected(self):

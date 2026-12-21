@@ -46,7 +46,7 @@
 </head>
 <body>
 <div class="shell">
-  <header><div><p class="eyebrow">TheVillage administration</p><h1>User accounts</h1></div><div class="header-actions"><a href="/sales/">Daily sales</a><a href="/">Back to sale control</a><form method="post" action="/logout/" class="logout-form">{% csrf_token %}<button type="submit" class="logout-button">Sign out</button></form></div></header>
+  <header><div><p class="eyebrow">TheVillage administration</p><h1>User accounts</h1></div><div class="header-actions"><a href="/sales/">Daily sales</a><a href="/sale-control/">Back to sale control</a><form method="post" action="/logout/" class="logout-form">{% csrf_token %}<button type="submit" class="logout-button">Sign out</button></form></div></header>
   <main>
     {% if message %}<p class="notice">{{ message }}</p>{% endif %}
     {% if error %}<p class="error">{{ error }}</p>{% endif %}

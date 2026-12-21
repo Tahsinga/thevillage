@@ -19,7 +19,7 @@ from django.db import OperationalError, ProgrammingError, close_old_connections,
 from django.db.models import Count, BigIntegerField, Case, DateTimeField, F, IntegerField, Max, Min, OuterRef, Q, Subquery, Sum, Value, When
 from django.db.models.functions import Cast, Coalesce, Substr
 from django.http import JsonResponse, HttpResponse
-from django.shortcuts import render
+from django.shortcuts import redirect, render
 from django.utils import timezone
 from django.utils.dateparse import parse_date, parse_datetime, parse_time
 from django.views.decorators.csrf import csrf_exempt
@@ -541,6 +541,12 @@ def stock_summary_payload(product, branch):
         'sold_quantity': str(sold),
         'available_quantity': str(available),
     }
+
+
+@login_required(login_url='/login/')
+def home(request):
+    """The site opens on Daily sales."""
+    return redirect('daily_sales_page')
 
 
 @login_required(login_url='/login/')

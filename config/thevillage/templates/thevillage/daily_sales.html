@@ -65,16 +65,17 @@
     .money { font-weight:700; font-variant-numeric:tabular-nums; text-align:right; white-space:nowrap; }
     small { color:var(--muted); font-size:13px; }
     .branch small:last-child { text-align:right; }
-    .users h3 { display:flex; justify-content:space-between; gap:12px; margin:0; padding:9px 12px; background:#f1f7f4; border-radius:8px; font:700 14px/1.35 Arial,sans-serif; }
-    .users h3 span:first-child { overflow-wrap:anywhere; }
-    .users ul { margin:0 0 14px; padding:0; list-style:none; }
-    .users ul:last-child { margin-bottom:0; }
+    .users h3 { margin:0; padding:9px 12px; background:#e1f0eb; border-radius:8px; font:700 15px/1.35 Arial,sans-serif; overflow-wrap:anywhere; }
+    .users ul { margin:0; padding:0; list-style:none; }
     .users li { display:grid; grid-template-columns:minmax(0, 1fr) auto; gap:2px 12px; padding:11px 12px; border-top:1px solid var(--line); }
     .users li:first-child { border-top:0; }
     .users strong { font-weight:600; overflow-wrap:anywhere; }
     .users small:nth-of-type(n+2) { grid-column:1/-1; }
-    .users p { margin:0 0 14px; padding:10px 12px 0; color:var(--muted); font-size:14px; }
-    .users p:last-child { margin-bottom:0; }
+    .users p { margin:0; padding:11px 12px; color:var(--muted); font-size:14px; }
+    .users .total { display:flex; justify-content:space-between; gap:12px; margin:0 0 20px; padding:11px 12px; border-top:2px solid var(--teal-dark); font-weight:700; }
+    .users .total span:first-child { overflow-wrap:anywhere; }
+    .users .total:last-child { margin-bottom:0; }
+    .users .grand { color:#fff; background:var(--teal-dark); border:0; border-radius:8px; font-size:17px; }
     .open-products { display:flex; align-items:center; justify-content:space-between; gap:14px; min-height:76px; color:#fff; background:var(--teal); border-color:var(--teal); text-decoration:none; }
     .open-products:hover { background:var(--teal-dark); }
     .open-products strong { display:block; font:500 20px/1.2 Georgia,serif; }
@@ -90,9 +91,9 @@
       .grid { grid-template-columns:minmax(0, 1fr); gap:12px; }
       .stack { display:contents; }
       .hero { order:1; }
-      .week-card { order:2; }
+      .users-card { order:2; }
       .branches-card { order:3; }
-      .users-card { order:4; }
+      .week-card { order:4; }
       .open-products { order:5; }
       .week-chart { --plot:150px; }
       .week-stats dd { font-size:18px; }
@@ -103,12 +104,13 @@
     }
   </style>
   {% include 'thevillage/_mobile_head.html' %}
+  {% load static %}<script src="{% static 'thevillage/sales_pages.js' %}" defer></script>
 </head>
 <body>
 <div class="shell">
   <header>
     <h1>Daily sales</h1>
-    <nav class="nav" aria-label="Main navigation"><a href="/sales/" aria-current="page">Daily sales</a><a href="/stock/">Main stock</a><a href="/stock/product-matrix/">Branch stock matrix</a><a href="/stock/movements/history/">Product movements</a><a href="/">Sale control</a><a href="/history/">Cancellation history</a><form method="post" action="/logout/">{% csrf_token %}<button type="submit">Sign out</button></form></nav>
+    <nav class="nav" aria-label="Main navigation"><a href="/sales/" aria-current="page">Daily sales</a><a href="/stock/">Main stock</a><a href="/stock/product-matrix/">Branch stock matrix</a><a href="/stock/movements/history/">Product movements</a><a href="/sale-control/">Sale control</a><a href="/history/">Cancellation history</a><form method="post" action="/logout/">{% csrf_token %}<button type="submit">Sign out</button></form></nav>
   </header>
   <main data-today="{{ today }}">
     <div class="day">
@@ -133,6 +135,10 @@
         <a class="card open-products" id="open-products" href="/sales/products/"><span><strong>Products sold</strong><small id="products-summary">See every product</small></span><span class="arrow" aria-hidden="true">&#8250;</span></a>
       </div>
       <div class="stack">
+        <section class="card users-card">
+          <h2 id="users-title">Sales per user</h2>
+          <div class="users" id="users"></div>
+        </section>
         <section class="card week-card">
           <h2 id="week-title">Last 7 days</h2>
           <dl class="week-stats">
@@ -145,10 +151,6 @@
             <div class="average-line" id="average-line" hidden></div>
             <div class="week-tip" id="week-tip" hidden></div>
           </div>
-        </section>
-        <section class="card users-card">
-          <h2 id="users-title">Sales per user</h2>
-          <div class="users" id="users"></div>
         </section>
       </div>
     </div>
@@ -165,6 +167,9 @@
   let branch = params.get('branch') || '';
   let data = null;
   let requestId = 0;
+  // Called before the other sales page takes this one's place, so nothing keeps running behind it.
+  let left = false;
+  window.TheVillagePage = {leave: () => { left = true; requestId += 1; clearInterval(timer); document.removeEventListener('visibilitychange', refresh); }};
 
   const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[char]));
   const moneyFormat = new Intl.NumberFormat('en-US', {style:'currency', currency:'USD'});
@@ -198,17 +203,20 @@
   const unitsKnown = item => Number(item.quantity) > 0 || !Number(item.amount);
 
   function renderUsers() {
-    $('users-title').textContent = branch ? `Sales per user at ${branch}` : 'Sales per user';
-    const shown = data.branches.filter(item => (!branch || item.branch.toLowerCase() === branch.toLowerCase()) && (item.from_till || Number(item.quantity)));
+    $('users-title').textContent = branch ? `Sales per user at ${branch}` : 'Each branch, by user';
+    const shown = data.branches.filter(item => !branch || item.branch.toLowerCase() === branch.toLowerCase());
+    const sold = shown.filter(item => item.from_till || Number(item.quantity));
     const paid = item => item.currency !== 'USD' ? `${money(item.paid).replace('$', '')} ${item.currency} (${money(item.amount)})`
       : item.paid === item.amount ? money(item.paid) : `${money(item.paid)} (base ${money(item.amount)})`;
     $('users').innerHTML = shown.length ? shown.map(place => {
       const users = data.users.filter(item => item.branch === place.branch);
-      const heading = `<h3><span>${escape(place.branch)}</span><span class="money">${money(place.amount)}</span></h3>`;
-      if (!users.length) return `${heading}<p>This branch has not sent its sales per user. It needs TheVillage POS version 1.1 or newer.</p>`;
-      return `${heading}<ul>${users.map(item => `<li><strong>${escape(item.user)}</strong><span class="money">${money(item.amount)}</span><small>${count(item.receipts)} receipt${item.receipts === 1 ? '' : 's'}</small>${item.payments.length ? `<small>${item.payments.map(payment => `${escape(payment.method)}: ${escape(paid(payment))}`).join(' &middot; ')}</small>` : ''}${Number(item.returns_amount) ? `<small>Returns already taken off: ${money(item.returns_amount)}</small>` : ''}</li>`).join('')}</ul>`;
-    }).join('') : '<p class="empty" style="padding:0">No sales received for this day.</p>';
-    $('sales-note').textContent = !shown.length || shown.every(item => item.from_till)
+      const heading = `<h3>${escape(place.branch)}</h3>`;
+      const total = `<div class="total"><span>Total ${escape(place.branch)}</span><span class="money">${money(place.amount)}</span></div>`;
+      if (!sold.includes(place)) return `${heading}<p>No sales received for this day.</p>${total}`;
+      if (!users.length) return `${heading}<p>This branch has not sent its sales per user. It needs TheVillage POS version 1.1 or newer.</p>${total}`;
+      return `${heading}<ul>${users.map(item => `<li><strong>${escape(item.user)}</strong><span class="money">${money(item.amount)}</span><small>${count(item.receipts)} receipt${item.receipts === 1 ? '' : 's'}</small>${item.payments.length ? `<small>${item.payments.map(payment => `${escape(payment.method)}: ${escape(paid(payment))}`).join(' &middot; ')}</small>` : ''}${Number(item.returns_amount) ? `<small>Returns already taken off: ${money(item.returns_amount)}</small>` : ''}</li>`).join('')}</ul>${total}`;
+    }).join('') + (!branch && shown.length > 1 ? `<div class="total grand"><span>Total all branches</span><span class="money">${money(data.amount)}</span></div>` : '') : '<p class="empty" style="padding:0">No sales received for this day.</p>';
+    $('sales-note').textContent = sold.every(item => item.from_till)
       ? 'Totals per branch and user are the till totals in USD, with discounts and returns taken off, as on the printed end-of-day report.'
       : 'Where a branch has not sent its sales per user, its total is units sold multiplied by the selling price, without till discounts.';
   }
@@ -300,6 +308,7 @@
   }
 
   async function load({quiet = false} = {}) {
+    if (left) return;
     const id = ++requestId;
     syncControls();
     if (!quiet) $('sales').classList.add('loading');
@@ -350,7 +359,7 @@
   });
   // Today keeps changing while the page is open.
   const refresh = () => { if (!document.hidden && day === today) load({quiet:true}); };
-  setInterval(refresh, 60000);
+  const timer = setInterval(refresh, 60000);
   document.addEventListener('visibilitychange', refresh);
   load();
 })();
