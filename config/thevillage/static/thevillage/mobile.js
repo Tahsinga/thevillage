@@ -28,8 +28,8 @@
     if (!known.has(key)) {
       const name = `tv-cols-${known.size + 1}`;
       known.set(key, name);
-      labelStyle.append(labels.map((label, index) => index && label
-        ? `.${name} > tbody > tr > td:nth-child(${index + 1})::before{content:${JSON.stringify(label)}}` : '').join('\n'));
+      labelStyle.append(`@media (max-width:760px){${labels.map((label, index) => index && label
+        ? `.${name} > tbody > tr > td:nth-child(${index + 1})::before{content:${JSON.stringify(label)}}` : '').join('\n')}}`);
       // Product names need the full width when they are not already the card's title.
       const product = labels.indexOf('Product');
       if (product > 0) labelStyle.append(`@media (max-width:760px){.${name} > tbody > tr > td:nth-child(${product + 1}){grid-column:1/-1}}`);

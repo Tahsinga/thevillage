@@ -178,6 +178,16 @@
     </form>
     <div class="dialog-actions"><button type="button" id="take-back-cancel" class="button-plain">Cancel</button><button type="button" id="take-back-confirm" class="button-danger" disabled>Remove them</button></div>
   </dialog>
+  <dialog id="delete-branch-dialog" aria-labelledby="delete-branch-title">
+    <div class="dialog-head"><p>Delete branch</p><h3 id="delete-branch-title"></h3></div>
+    <form class="dialog-body" id="delete-branch-form" method="dialog" autocomplete="on">
+      <input type="text" name="username" autocomplete="username" value="{{ user.get_username }}" hidden aria-hidden="true" tabindex="-1">
+      <div id="delete-branch-body"></div>
+      <label class="password-field" id="delete-branch-password-field">Your password to confirm<input id="delete-branch-password" type="password" name="password" autocomplete="current-password"></label>
+      <div id="delete-branch-status" class="dialog-status" role="status"></div>
+    </form>
+    <div class="dialog-actions"><button type="button" id="delete-branch-cancel" class="button-plain">Cancel</button><button type="submit" form="delete-branch-form" id="delete-branch-confirm" class="button-danger" disabled>Delete for good</button></div>
+  </dialog>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 </div>
 <script>
@@ -185,6 +195,7 @@
   const table = document.querySelector('#branch-table');
   const filterInput = document.querySelector('#branch-filter');
   const toast = document.querySelector('#toast');
+  const canDelete = {{ user.is_superuser|yesno:'true,false' }};
   let branches = [];
   let view = 'all';
   let toastTimer = null;
@@ -250,14 +261,14 @@
     }
     table.innerHTML = `<table><thead><tr><th>Branch</th><th>Show on main stock</th><th>Share products</th></tr></thead><tbody>${rows.map(branch => `
       <tr class="${branch.show_in_main_stock ? '' : 'is-hidden'}">
-        <td><div class="branch-cell"><span class="dot ${branch.online ? 'online' : ''}" title="${branch.online ? 'Online' : 'Offline'}"></span><div><span class="branch-name">${escapeHtml(branch.name)}</span><span class="branch-meta">${branch.online ? 'Online' : 'Offline'}</span></div></div></td>
+        <td><div class="branch-cell"><span class="dot ${branch.online ? 'online' : ''}" title="${branch.online ? 'Online' : 'Offline'}"></span><div><span class="branch-name">${escapeHtml(branch.name)}</span><span class="branch-meta">${branch.online ? 'Online' : 'Offline'}</span>${canDelete ? `<button type="button" class="action-button" data-delete-branch="${escapeHtml(branch.name)}">Delete branch</button>` : ''}</div></div></td>
         <td data-label="Show on main stock">${toggle(branch, 'show_in_main_stock', branch.show_in_main_stock, 'Shown', 'Hidden')}</td>
         <td data-label="Share products">${toggle(branch, 'share_products', branch.share_products, 'Shared', 'Own products only')}${removalBlock(branch)}</td>
       </tr>`).join('')}</tbody></table>`;
   }
 
   async function load() {
-    if (document.querySelector('#take-back-dialog').open) return;
+    if (document.querySelector('dialog[open]:not(.tv-sheet)')) return;
     try {
       const response = await fetch(`/api/branches/settings/?_=${Date.now()}`, { cache: 'no-store' });
       const data = await response.json();
@@ -387,6 +398,76 @@
     if (!takeBackConfirm.disabled) takeBackConfirm.click();
   });
   document.querySelector('#take-back-cancel').addEventListener('click', () => takeBackDialog.close());
+
+  // Deleting a branch with everything it sent to the website
+  const deleteDialog = document.querySelector('#delete-branch-dialog');
+  const deleteBody = document.querySelector('#delete-branch-body');
+  const deleteStatus = document.querySelector('#delete-branch-status');
+  const deletePassword = document.querySelector('#delete-branch-password');
+  const deletePasswordField = document.querySelector('#delete-branch-password-field');
+  const deleteConfirm = document.querySelector('#delete-branch-confirm');
+  let deleteBranch = '';
+
+  async function postDelete(body) {
+    const response = await fetch('/api/branches/settings/delete/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
+      body: JSON.stringify({ branch: deleteBranch, ...body }),
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.message || 'The branch could not be deleted.');
+    return data;
+  }
+
+  table.addEventListener('click', async event => {
+    const button = event.target.closest('[data-delete-branch]');
+    if (!button) return;
+    deleteBranch = button.dataset.deleteBranch;
+    document.querySelector('#delete-branch-title').textContent = `Delete ${deleteBranch}`;
+    deletePassword.value = '';
+    deleteStatus.textContent = '';
+    deleteConfirm.disabled = true;
+    deletePasswordField.hidden = true;
+    deleteBody.innerHTML = '<p>Checking what the website holds for this branch...</p>';
+    deleteDialog.showModal();
+    try {
+      const data = await postDelete({ action: 'preview' });
+      const name = escapeHtml(deleteBranch);
+      if (data.sending) {
+        deleteBody.innerHTML = `<p><strong>${name} is still sending to the website.</strong> If it were deleted now it would come straight back.</p><p>Close TheVillage POS on its computer (or save its real branch name there), wait 2 minutes, then open this again.</p>`;
+        return;
+      }
+      deleteBody.innerHTML = `
+        <div class="big-number">
+          <div><strong>${data.products.toLocaleString()}</strong><span>products</span></div>
+          <div><strong>${data.sales_days.toLocaleString()}</strong><span>days of sales</span></div>
+          <div><strong>${data.movements.toLocaleString()}</strong><span>stock movements</span></div>
+        </div>
+        <p>All of this is removed from the website and <strong>cannot be brought back</strong>.${data.last_branch ? ' It is the only branch with products, so the main stock list is emptied too.' : ''}</p>
+        <ul class="safe-list"><li>Nothing is deleted on the branch's own computer or in its Quantum.</li><li>Other branches keep everything.</li></ul>`;
+      deletePasswordField.hidden = false;
+      deleteConfirm.disabled = false;
+      deletePassword.focus();
+    } catch (error) {
+      deleteBody.innerHTML = `<p>${escapeHtml(error.message)}</p>`;
+    }
+  });
+  document.querySelector('#delete-branch-form').addEventListener('submit', async event => {
+    event.preventDefault();
+    if (deleteConfirm.disabled) return;
+    deleteConfirm.disabled = true;
+    deleteStatus.textContent = 'Deleting...';
+    try {
+      await postDelete({ action: 'delete', password: deletePassword.value });
+      deleteDialog.close();
+      showToast(`${deleteBranch} was deleted.`);
+      load();
+    } catch (error) {
+      deleteStatus.textContent = error.message;
+      deleteConfirm.disabled = false;
+    }
+  });
+  document.querySelector('#delete-branch-cancel').addEventListener('click', () => deleteDialog.close());
 
   load();
   setInterval(load, 20000);

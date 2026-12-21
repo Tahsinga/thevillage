@@ -9,7 +9,7 @@ from django.contrib.auth import authenticate, get_user_model
 from django.core.management import call_command
 from thevillage.state_store import load_state
 from django.utils import timezone
-from thevillage.models import BranchProductRemoval, BranchVisibility, BranchHeartbeat, DeletedProductSighting, DeletionRecord, InvoiceReprintRequest, MainStockBalance, ProductCatalog, ProductDeletionRequest, ProductRename, ProductRenameBranch, RenameIgnoredBranch, SalesReportRequest, SalesReportSchedule, StockMovement, StockTransfer
+from thevillage.models import BranchProductRemoval, BranchVisibility, BranchHeartbeat, CashierDailySale, DeletedProductSighting, DeletionRecord, InvoiceReprintRequest, MainStockBalance, ProductCatalog, ProductDeletionRequest, ProductRename, ProductRenameBranch, RenameIgnoredBranch, SalesReportRequest, SalesReportSchedule, StockMovement, StockTransfer
 import importlib
 import json
 
@@ -3985,6 +3985,58 @@ class QueueCancelTests(TestCase):
 		self.assertEqual(SalesReportRequest.objects.get(pk='REP2').status, 'processing')
 		self.assertEqual(self.cancel('sales_report', 'missing').status_code, 404)
 		self.assertEqual(self.cancel('other', 'REP2').status_code, 400)
+
+
+class DeleteBranchTests(TestCase):
+	def setUp(self):
+		cache.clear()
+		self.client.force_login(get_user_model().objects.create_superuser(username='branch-admin', password='BranchAdmin4182!'))
+		day = datetime(2026, 12, 21).date()
+		for branch in ('TEST SHOP', 'GWERU'):
+			BranchHeartbeat.objects.create(branch=branch, last_seen=timezone.now() - timedelta(minutes=10), device_role='Branch PC')
+			ProductCatalog.objects.create(branch=branch, product_id=1, product_name='RICE', selling_price='2.50', available_quantity=5)
+			CashierDailySale.objects.create(branch=branch, sale_date=day, cashier='TARI', receipts=1, amount='5.00', updated_at=timezone.now())
+			StockTransfer.objects.create(transfer_id=f'transfer-{branch}', branch=branch, product_id=1, product_name='RICE', quantity=3)
+		ProductCatalog.objects.create(branch='MAIN', product_id=1, product_name='RICE', selling_price='2.50', available_quantity=0)
+		MainStockBalance.objects.create(product_id=1, product_name='RICE', quantity=9)
+
+	def send(self, **body):
+		return self.client.post('/api/branches/settings/delete/', data=json.dumps(body), content_type='application/json')
+
+	def rows(self, branch):
+		return sum(model.objects.filter(branch__iexact=branch).count() for model in (BranchHeartbeat, ProductCatalog, CashierDailySale, StockTransfer))
+
+	def test_preview_deletes_nothing(self):
+		data = self.send(branch='TEST SHOP').json()
+		self.assertEqual((data['products'], data['sales_days'], data['sending'], data['last_branch']), (1, 1, False, False))
+		self.assertEqual(self.rows('TEST SHOP'), 4)
+
+	def test_only_the_chosen_branch_is_deleted(self):
+		self.assertEqual(self.send(branch='test shop', action='delete', password='BranchAdmin4182!').status_code, 200)
+		self.assertEqual((self.rows('TEST SHOP'), self.rows('GWERU'), self.rows('MAIN')), (0, 4, 1))
+		self.assertEqual(MainStockBalance.objects.count(), 1)
+		self.assertEqual([item['name'] for item in self.client.get('/api/branches/settings/').json()['branches']], ['GWERU', 'MAIN'])
+		self.assertTrue(get_user_model().objects.filter(username='branch-admin').exists())
+
+	def test_the_last_branch_takes_the_main_list_with_it(self):
+		for branch in ('TEST SHOP', 'GWERU'):
+			self.assertEqual(self.send(branch=branch, action='delete', password='BranchAdmin4182!').status_code, 200)
+		self.assertEqual((ProductCatalog.objects.count(), MainStockBalance.objects.count()), (0, 0))
+
+	def test_a_branch_that_is_still_sending_is_kept(self):
+		BranchHeartbeat.objects.filter(branch='TEST SHOP').update(last_seen=timezone.now())
+		self.assertTrue(self.send(branch='TEST SHOP').json()['sending'])
+		self.assertEqual(self.send(branch='TEST SHOP', action='delete', password='BranchAdmin4182!').status_code, 409)
+		self.assertEqual(self.rows('TEST SHOP'), 4)
+
+	def test_password_and_administrator_are_required(self):
+		self.assertEqual(self.send(branch='TEST SHOP', action='delete', password='wrong').status_code, 403)
+		self.assertEqual(self.send(branch='MAIN', action='delete', password='BranchAdmin4182!').status_code, 400)
+		self.assertEqual(self.send(branch='NOWHERE', action='delete', password='BranchAdmin4182!').status_code, 404)
+		self.client.force_login(get_user_model().objects.create_user(username='clerk', password='BranchAdmin4182!'))
+		self.assertEqual(self.send(branch='TEST SHOP', action='delete', password='BranchAdmin4182!').status_code, 403)
+		self.assertNotContains(self.client.get('/stock/settings/'), 'canDelete = true')
+		self.assertEqual(self.rows('TEST SHOP'), 4)
 
 
 class BranchVisibilitySettingsTests(TestCase):

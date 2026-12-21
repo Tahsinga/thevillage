@@ -25,7 +25,8 @@
 
   #api-bandwidth-meter { display:none !important; }
   #rename-notice-stack { top:60px; right:8px; left:8px; width:auto; max-width:none; max-height:50vh; }
-  .section-jump-button { bottom:calc(78px + env(safe-area-inset-bottom)); width:auto; }
+  /* On the left, where it covers only part of a card's wide button and never its More button. */
+  .section-jump-button { right:auto; bottom:calc(74px + env(safe-area-inset-bottom)); left:12px; width:auto; min-height:44px; padding:0 16px; font:700 13px Arial,sans-serif; letter-spacing:0; text-transform:none; }
 
   .tv-tabs { position:fixed; right:0; bottom:0; left:0; z-index:35; display:grid; grid-template-columns:repeat(5, 1fr); padding:0 4px env(safe-area-inset-bottom); background:#fff; border-top:1px solid #dbe3df; box-shadow:0 -4px 18px rgba(28,62,54,.08); }
   .tv-tabs a, .tv-tabs button { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; grid-column:auto; width:auto; min-width:0; min-height:60px; margin:0; padding:6px 2px; color:#53625f; background:none; border:0; border-top:3px solid transparent; border-radius:0; font:600 11px/1 Arial,sans-serif; letter-spacing:0; text-decoration:none; text-transform:none; white-space:nowrap; }
@@ -78,11 +79,10 @@
   /* The other buttons and the tax field stay behind "More" until asked for. */
   #branch-products tr:not(.card-open) > td:nth-child(4), #branch-products tr:not(.card-open) > td:nth-child(9) > button:not([data-product-select], .card-more) { display:none !important; }
   #branch-products tr.card-open > td:nth-child(9) > button:not([data-product-select], .card-more) { grid-column:1/-1; }
+  #branch-products td:nth-child(9) > [data-product-price] { order:-1; }
   #branch-products .product-name { font-weight:700; }
   #branch-products td strong { font-size:18px; }
-  /* The jump button would cover the buttons of the cards. */
-  #section-jump-button.over-products { display:none; }
-  .stock-actions > .panel[data-tv-fold], .transfer-section:has(#transfer-form) { display:none; }
+  .stock-actions > .panel[data-tv-fold], .transfer-section:has(#transfer-form), .transfer-section.branch-price-section { display:none; }
   #branch-products td:nth-child(9) > .delete-product-button { grid-column:1/-1; color:#9c352b; background:#fbe9e6; }
   #branch-products tr.zero-cost, #branch-products tr.movement-mismatch { background:#fff4d1; }
   #branch-products tr.duplicate-name { background:#e3effc; }

@@ -11,7 +11,7 @@
   .entry-now strong { color:var(--ink); }
   .entry label { display:grid; gap:5px; margin:0; color:#435153; font:700 13px/1.3 Arial,sans-serif; letter-spacing:0; text-transform:none; }
   .entry input, .entry select { width:100%; height:48px; margin:0; border-radius:10px; font:16px Arial,sans-serif !important; }
-  .entry #entry-quantity { height:60px; font:700 28px Arial,sans-serif !important; text-align:center; }
+  dialog.entry form input.entry-big:not(#none) { height:60px; font:700 28px Arial,sans-serif !important; text-align:center; }
   .entry-modes { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
   .entry-modes button { padding:8px; color:var(--teal-dark); background:#fff; border:2px solid #cbd7d2; }
   .entry-modes button small { display:block; margin-top:3px; font-weight:400; font-size:12px; }
@@ -21,7 +21,7 @@
   .entry-error { margin:0; padding:10px 12px; color:#7c2a1c; background:#fbe9e6; border-radius:8px; font:14px/1.4 Arial,sans-serif; }
   .entry [hidden] { display:none; }
   /* Stays in reach at the bottom while the rest of the popup scrolls. */
-  .entry #entry-save { position:sticky; bottom:12px; z-index:1; min-height:54px; font-size:17px; box-shadow:0 0 0 12px #fff; }
+  .entry .entry-save { position:sticky; bottom:12px; z-index:1; min-height:54px; font-size:17px; box-shadow:0 0 0 12px #fff; }
   @media (max-width:760px) { html:has(.entry[open]) { overflow:hidden; } }
   .saved-note { position:fixed; right:12px; bottom:calc(76px + env(safe-area-inset-bottom)); left:12px; z-index:36; margin:0; padding:14px 16px; color:#fff; background:var(--teal-dark); border-radius:12px; box-shadow:0 8px 28px rgba(13,29,30,.3); font:600 15px/1.4 Arial,sans-serif; }
 </style>
@@ -37,13 +37,13 @@
       <button type="button" data-mode="add">Add stock<small>New stock came in</small></button>
       <button type="button" data-mode="stocktake">Stock take<small>I counted the stock</small></button>
     </div>
-    <label><span id="entry-quantity-label"></span><input id="entry-quantity" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="18" autocomplete="off" placeholder="0"></label>
+    <label><span id="entry-quantity-label"></span><input id="entry-quantity" class="entry-big" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="18" autocomplete="off" placeholder="0"></label>
     <div id="entry-reason">
       <label>Reason for the stock take<input id="entry-reference" type="text" maxlength="255" autocomplete="off" placeholder="Tap one below or type"></label>
       <div class="entry-reasons" style="margin-top:8px"><button type="button">Stock count</button><button type="button">Damaged</button><button type="button">Correction</button></div>
     </div>
     <p class="entry-error" id="entry-error" role="alert" hidden></p>
-    <button id="entry-save" type="submit"></button>
+    <button id="entry-save" class="entry-save" type="submit"></button>
   </form>
 </dialog>
 <script>
@@ -95,13 +95,24 @@
       branchSelect.value = item.branches.some(branch => branch.key === item.branchKey) ? item.branchKey : item.branches[0].key;
       $('entry-branch-label').hidden = item.branches.length < 2;
       quantityInput.value = '';
-      savedNote.hidden = true;
       showError('');
       update();
-      fitScreen();
-      entry.showModal();
-      entry.scrollTop = 0;
+      show(entry);
       quantityInput.focus();
+    }
+
+    function show(dialog) {
+      savedNote.hidden = true;
+      fitScreen();
+      dialog.showModal();
+      dialog.scrollTop = 0;
+    }
+
+    function note(text) {
+      savedNote.textContent = text;
+      savedNote.hidden = false;
+      clearTimeout(noteTimer);
+      noteTimer = setTimeout(() => { savedNote.hidden = true; }, 6000);
     }
 
     // The phone keyboard covers the page without making it smaller. The popup only uses what is
@@ -109,14 +120,15 @@
     function fitScreen() {
       const view = window.visualViewport;
       if (!view || view.scale > 1.01) return;
-      entry.style.setProperty('--entry-room', `${view.height}px`);
-      entry.style.setProperty('--entry-top', `${view.offsetTop}px`);
+      document.documentElement.style.setProperty('--entry-room', `${view.height}px`);
+      document.documentElement.style.setProperty('--entry-top', `${view.offsetTop}px`);
     }
     ['resize', 'scroll'].forEach(type => window.visualViewport?.addEventListener(type, () => {
-      if (!entry.open) return;
+      const open = document.querySelector('.entry[open]');
+      if (!open) return;
       fitScreen();
       // Keep the box being typed in above the Save button.
-      if (type === 'resize' && entry.contains(document.activeElement)) document.activeElement.scrollIntoView({block:'nearest'});
+      if (type === 'resize' && open.contains(document.activeElement)) document.activeElement.scrollIntoView({block:'nearest'});
     }));
 
     async function post(url, body) {
@@ -169,10 +181,7 @@
         await saving.send({branch, mode, quantity, reference: stocktake ? reference : ''});
         sent.set(sentKey(branch.key, saving.productId), {from, text: stocktake ? `Waiting: ${quantity}` : `Waiting: +${quantity}`});
         entry.close();
-        savedNote.textContent = `Saved. ${saving.name}: ${stocktake ? `stock take of ${quantity}` : `${quantity} added`} sent to ${branch.name}.`;
-        savedNote.hidden = false;
-        clearTimeout(noteTimer);
-        noteTimer = setTimeout(() => { savedNote.hidden = true; }, 6000);
+        note(`Saved. ${saving.name}: ${stocktake ? `stock take of ${quantity}` : `${quantity} added`} sent to ${branch.name}.`);
         saving.saved(branch);
       } catch (error) {
         showError(error.message);
@@ -182,6 +191,7 @@
       }
     });
 
-    return {open, post, waiting};
+    // show and note are also used by other popups that look like this one.
+    return {open, post, waiting, show, note};
   })();
 </script>

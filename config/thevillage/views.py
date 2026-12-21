@@ -1,6 +1,7 @@
 import hashlib
 import hmac
 import json
+import logging
 import time
 import uuid
 from contextlib import nullcontext
@@ -10,6 +11,7 @@ from functools import wraps
 from threading import Lock
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+from django.apps import apps
 from django.conf import settings
 from django.contrib.auth import get_user_model, update_session_auth_hash
 from django.contrib.auth.decorators import login_required, user_passes_test
@@ -72,7 +74,9 @@ This ensures the SAME invoice number that was cancelled is deleted with 100% acc
 ================================================================================
 """
 
+logger = logging.getLogger(__name__)
 BRANCH_ONLINE_SECONDS = 300
+BRANCH_DELETE_QUIET_SECONDS = 100
 CONNECTED_BRANCHES = {}
 # Branch-only product removals handed to a branch PC per sync.
 BRANCH_PRODUCT_REMOVAL_BATCH = 200
@@ -863,6 +867,82 @@ def branch_shared_products_api(request):
         BranchProductRemoval.objects.bulk_create(new_rows, batch_size=1000)
     summary['queued'] = queued
     return JsonResponse(summary)
+
+
+def branch_data(branch):
+    """(what it is, rows) for everything the website holds about one branch."""
+    parts = []
+    for model in apps.get_app_config('thevillage').get_models():
+        fields = {field.name for field in model._meta.get_fields()}
+        match = Q()
+        for field in ('branch', 'source_branch', 'confirmed_branch'):
+            if field in fields:
+                match |= Q(**{f'{field}__iexact': branch})
+        if match:
+            parts.append((model, model.objects.filter(match)))
+    return parts
+
+
+@login_required(login_url='/login/')
+def delete_branch_api(request):
+    """Preview, or do, deleting a branch and everything it sent. The branch's own computer is not touched."""
+    if request.method != 'POST':
+        return JsonResponse({'status': 'error', 'message': 'Use POST method'}, status=405)
+    if not request.user.is_superuser:
+        return JsonResponse({'status': 'error', 'message': 'Only an administrator can delete a branch.'}, status=403)
+    try:
+        payload = json.loads(request.body or '{}')
+    except json.JSONDecodeError:
+        return JsonResponse({'status': 'error', 'message': 'Invalid JSON'}, status=400)
+    branch = str(payload.get('branch', '')).strip()
+    action = str(payload.get('action', 'preview')).strip()
+    if not branch or branch.casefold() == 'main' or action not in ('preview', 'delete'):
+        return JsonResponse({'status': 'error', 'message': 'Choose a branch to delete.'}, status=400)
+    if branch.lower() not in {name.lower() for name in known_branch_names()}:
+        return JsonResponse({'status': 'error', 'message': f'{branch} was not found.'}, status=404)
+
+    # A branch that is still sending would be back within seconds, with only part of its data.
+    heartbeat = BranchHeartbeat.objects.filter(branch__iexact=branch).first()
+    sending = bool(heartbeat and heartbeat.last_seen > timezone.now() - timedelta(seconds=BRANCH_DELETE_QUIET_SECONDS))
+    # The main product list is copied from the branches, so it goes with the last one.
+    last_branch = not ProductCatalog.objects.exclude(branch__iexact=branch).exclude(branch__iexact='MAIN').exists()
+    if action == 'preview':
+        return JsonResponse({
+            'status': 'ok',
+            'branch': branch,
+            'sending': sending,
+            'last_branch': last_branch,
+            'products': ProductCatalog.objects.filter(branch__iexact=branch).count(),
+            'sales_days': len(
+                set(DailyProductSale.objects.filter(branch__iexact=branch).order_by().values_list('sale_date', flat=True).distinct())
+                | set(CashierDailySale.objects.filter(branch__iexact=branch).order_by().values_list('sale_date', flat=True).distinct())
+            ),
+            'movements': StockMovement.objects.filter(branch__iexact=branch).count(),
+        })
+
+    password = str(payload.get('password', ''))
+    if not password or not request.user.check_password(password):
+        return JsonResponse({'status': 'error', 'message': 'Enter your password to confirm.'}, status=403)
+    if sending:
+        return JsonResponse({
+            'status': 'error',
+            'message': f'{branch} is still sending. Close TheVillage POS on its computer, wait 2 minutes, then try again.',
+        }, status=409)
+
+    deleted = {}
+    with transaction.atomic():
+        renames = list(ProductRenameBranch.objects.filter(branch__iexact=branch).values_list('rename_id', flat=True))
+        for model, rows in branch_data(branch):
+            deleted[model.__name__] = rows.delete()[0]
+        ProductRename.objects.filter(pk__in=renames, branches__isnull=True).delete()
+        if last_branch:
+            for model, rows in branch_data('MAIN'):
+                deleted[model.__name__] = deleted.get(model.__name__, 0) + rows.delete()[0]
+            deleted['MainStockBalance'] = MainStockBalance.objects.all().delete()[0]
+    CONNECTED_BRANCHES.pop(branch.lower(), None)
+    invalidate_product_catalog_cache()
+    logger.warning('Branch deleted: branch=%s by=%s rows=%s', branch, request.user.get_username(), deleted)
+    return JsonResponse({'status': 'ok', 'branch': branch, 'deleted': sum(deleted.values())})
 
 
 @login_required(login_url='/login/')
