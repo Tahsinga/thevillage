@@ -35,13 +35,28 @@
     .hero dt { color:#d3e8e3; font-size:13px; }
     .hero dd { margin:2px 0 0; font:500 22px Georgia,serif; }
     h2 { margin:0 0 12px; font:500 20px/1.2 Georgia,serif; }
-    .week { display:grid; grid-template-columns:repeat(7, minmax(0, 1fr)); gap:2px; }
-    .week button { display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:5px; height:172px; min-width:0; padding:4px 0; color:var(--muted); background:none; border:0; border-radius:8px; cursor:pointer; font:13px/1.2 Arial,sans-serif; }
-    .week button:hover { background:#f1f7f4; }
-    .week .value { font-size:12px; font-variant-numeric:tabular-nums; white-space:nowrap; }
-    .week .bar { width:min(24px, 70%); min-height:2px; background:var(--teal-soft); border-radius:4px 4px 0 0; }
+    .week-stats { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:10px; margin:0 0 20px; }
+    .week-stats div { min-width:0; }
+    .week-stats dt { display:flex; align-items:center; gap:7px; color:var(--muted); font-size:13px; }
+    .week-stats dd { margin:3px 0 0; font:500 22px/1.15 Georgia,serif; overflow-wrap:anywhere; }
+    .week-stats small { display:block; margin-top:2px; }
+    .average-key { flex:none; width:18px; border-top:2px dashed #b4552f; }
+    .week-chart { --plot:180px; --foot:46px; position:relative; }
+    .week { position:relative; display:grid; grid-template-columns:repeat(7, minmax(0, 1fr)); }
+    .week::before { content:''; position:absolute; right:0; bottom:var(--foot); left:0; height:var(--plot); border-bottom:1px solid #b9c8c2; pointer-events:none; }
+    .week button { position:relative; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; height:calc(var(--plot) + var(--foot) + 24px); min-width:0; min-height:0; margin:0; padding:0; color:var(--muted); background:none; border:0; border-radius:8px; cursor:pointer; font:13px/1.25 Arial,sans-serif; letter-spacing:0; text-transform:none; }
+    .week button:hover, .week button:focus-visible { background:rgba(8,127,120,.08); }
+    .week .value { position:relative; z-index:2; margin-bottom:5px; padding:0 3px; background:#fff; border-radius:4px; font-size:12px; font-variant-numeric:tabular-nums; white-space:nowrap; }
+    .week .bar { flex:none; width:min(44px, 64%); height:0; background:#93c9bf; border-radius:4px 4px 0 0; transition:height .5s cubic-bezier(.2,.8,.2,1), background .2s; }
+    .week button:hover .bar { background:#5fb0a4; }
+    .week .day-name { flex:none; height:var(--foot); padding-top:8px; }
     .week [aria-pressed=true] { color:var(--ink); font-weight:700; }
-    .week [aria-pressed=true] .bar { background:var(--teal); }
+    .week [aria-pressed=true] .bar { background:var(--teal-dark); }
+    .week [aria-pressed=true] .value { color:var(--teal-dark); font-size:13px; }
+    .average-line { position:absolute; right:0; left:0; z-index:1; border-top:2px dashed #b4552f; pointer-events:none; transition:bottom .5s cubic-bezier(.2,.8,.2,1); }
+    .week-tip { position:absolute; z-index:3; width:max-content; max-width:270px; padding:9px 12px; color:#fff; background:#182326; border-radius:8px; box-shadow:0 6px 20px rgba(13,29,30,.25); font-size:13px; line-height:1.4; pointer-events:none; }
+    .week-tip strong { display:block; font-size:16px; }
+    @media (prefers-reduced-motion:reduce) { .week .bar, .average-line { transition:none; } }
     .branch { display:grid; grid-template-columns:minmax(0, 1fr) auto; gap:2px 12px; width:100%; min-height:58px; margin:0; padding:10px 12px; color:var(--ink); background:none; border:0; border-top:1px solid var(--line); cursor:pointer; text-align:left; font:15px/1.35 Arial,sans-serif; }
     .branch:first-child { border-top:0; }
     .branch:hover { background:#f6faf8; }
@@ -73,7 +88,15 @@
       .day { grid-template-columns:48px minmax(0, 1fr) 48px; margin-bottom:12px; }
       .day #today-button { grid-column:1/-1; }
       .grid { grid-template-columns:minmax(0, 1fr); gap:12px; }
-      .stack { gap:12px; }
+      .stack { display:contents; }
+      .hero { order:1; }
+      .week-card { order:2; }
+      .branches-card { order:3; }
+      .users-card { order:4; }
+      .open-products { order:5; }
+      .week-chart { --plot:150px; }
+      .week-stats dd { font-size:18px; }
+      .week .bar { width:70%; }
       .card { padding:16px; }
       .branches-card { padding:16px 4px 4px; }
       .branches-card h2 { padding:0 12px; }
@@ -103,21 +126,30 @@
           <p class="hero-note" id="hero-note"></p>
           <dl><div><dt>Units sold</dt><dd id="units">&ndash;</dd></div><div><dt>Different products</dt><dd id="product-count">&ndash;</dd></div></dl>
         </section>
-        <section class="card">
-          <h2 id="week-title">Last 7 days</h2>
-          <div class="week" id="week"></div>
-        </section>
-      </div>
-      <div class="stack">
         <section class="card branches-card">
           <h2>Branches</h2>
           <div id="branches"></div>
         </section>
-        <section class="card">
+        <a class="card open-products" id="open-products" href="/sales/products/"><span><strong>Products sold</strong><small id="products-summary">See every product</small></span><span class="arrow" aria-hidden="true">&#8250;</span></a>
+      </div>
+      <div class="stack">
+        <section class="card week-card">
+          <h2 id="week-title">Last 7 days</h2>
+          <dl class="week-stats">
+            <div><dt>Total</dt><dd id="week-total">&ndash;</dd></div>
+            <div><dt><i class="average-key" aria-hidden="true"></i>Average day</dt><dd id="week-average">&ndash;</dd></div>
+            <div><dt>Best day</dt><dd id="week-best">&ndash;</dd><small id="week-best-day"></small></div>
+          </dl>
+          <div class="week-chart">
+            <div class="week" id="week"></div>
+            <div class="average-line" id="average-line" hidden></div>
+            <div class="week-tip" id="week-tip" hidden></div>
+          </div>
+        </section>
+        <section class="card users-card">
           <h2 id="users-title">Sales per user</h2>
           <div class="users" id="users"></div>
         </section>
-        <a class="card open-products" id="open-products" href="/sales/products/"><span><strong>Products sold</strong><small id="products-summary">See every product</small></span><span class="arrow" aria-hidden="true">&#8250;</span></a>
       </div>
     </div>
     <p class="note" id="sales-note"></p>
@@ -181,6 +213,53 @@
       : 'Where a branch has not sent its sales per user, its total is units sold multiplied by the selling price, without till discounts.';
   }
 
+  function renderWeek() {
+    const week = data.week.map(item => ({date:item.date, amount:Number(item.amount)}));
+    $('week-title').textContent = data.date === today ? 'Last 7 days' : `7 days to ${format(data.date, {day:'numeric', month:'short'})}`;
+    // Today is not over, and a day without sales was closed or not received: neither is an average day.
+    const full = week.filter(item => item.amount > 0 && item.date !== today);
+    const average = full.length ? full.reduce((sum, item) => sum + item.amount, 0) / full.length : 0;
+    const best = week.reduce((top, item) => item.amount > top.amount ? item : top);
+    const highest = Math.max(1, best.amount);
+    $('week-total').textContent = money(week.reduce((sum, item) => sum + item.amount, 0));
+    $('week-average').textContent = average ? money(average) : '–';
+    $('week-best').textContent = best.amount > 0 ? money(best.amount) : '–';
+    $('week-best-day').textContent = best.amount > 0 ? (best.date === today ? 'Today' : format(best.date, {weekday:'long'})) : '';
+    // The bars stay in place between refreshes, so a change grows or shrinks smoothly.
+    if ($('week').children.length !== 7) {
+      $('week').innerHTML = '<button type="button"><span class="value"></span><span class="bar"></span><span class="day-name"></span></button>'.repeat(7);
+      $('week').offsetHeight;
+    }
+    week.forEach((item, index) => {
+      const button = $('week').children[index];
+      const name = item.date === today ? 'Today' : format(item.date, {weekday:'short'});
+      button.dataset.day = item.date;
+      button.setAttribute('aria-pressed', item.date === data.date);
+      button.setAttribute('aria-label', `${format(item.date, {weekday:'long', day:'numeric', month:'long'})}: ${money(item.amount)}`);
+      button.querySelector('.value').textContent = shortFormat.format(item.amount);
+      button.querySelector('.bar').style.height = `calc(var(--plot) * ${Math.max(0, item.amount) / highest})`;
+      button.querySelector('.day-name').innerHTML = `${name}<br>${format(item.date, {day:'numeric'})}`;
+    });
+    $('average-line').hidden = full.length < 2;
+    $('average-line').style.bottom = `calc(var(--foot) + var(--plot) * ${average / highest})`;
+  }
+
+  function showTip(button) {
+    if (!data) return;
+    const index = [...$('week').children].indexOf(button);
+    const item = data.week[index];
+    const before = index ? Number(data.week[index - 1].amount) : 0;
+    const change = Number(item.amount) - before;
+    const tip = $('week-tip');
+    tip.innerHTML = `${format(item.date, {weekday:'long', day:'numeric', month:'long'})}<strong>${money(item.amount)}</strong>${before > 0 && Number(item.amount) > 0 && item.date !== today ? `${money(Math.abs(change))} ${change < 0 ? 'less' : 'more'} than the day before` : item.date === today ? 'So far today' : ''}`;
+    tip.hidden = false;
+    const chart = tip.parentElement.getBoundingClientRect();
+    const box = button.getBoundingClientRect();
+    const bar = button.querySelector('.value').getBoundingClientRect();
+    tip.style.left = `${Math.max(0, Math.min(chart.width - tip.offsetWidth, box.left - chart.left + box.width / 2 - tip.offsetWidth / 2))}px`;
+    tip.style.top = `${bar.top - chart.top - tip.offsetHeight - 6}px`;
+  }
+
   function render() {
     const amount = Number(data.amount);
     const before = Number(data.previous_amount);
@@ -195,12 +274,7 @@
     $('units').textContent = unitsKnown(data) ? count(data.quantity) : '–';
     $('product-count').textContent = unitsKnown(data) ? count(data.product_count) : '–';
 
-    $('week-title').textContent = isToday ? 'Last 7 days' : `7 days to ${format(data.date, {day:'numeric', month:'short'})}`;
-    const highest = Math.max(1, ...data.week.map(item => Number(item.amount)));
-    $('week').innerHTML = data.week.map(item => {
-      const label = `${format(item.date, {weekday:'long', day:'numeric', month:'long'})}: ${money(item.amount)}`;
-      return `<button type="button" data-day="${item.date}" aria-pressed="${item.date === data.date}" aria-label="${label}" title="${label}"><span class="value">${shortFormat.format(Number(item.amount))}</span><span class="bar" style="height:${Number(item.amount) / highest * 104}px"></span><span>${format(item.date, {weekday:'short'})}<br>${format(item.date, {day:'numeric'})}</span></button>`;
-    }).join('');
+    renderWeek();
 
     const all = data.branches.reduce((sum, item) => ({amount:sum.amount + Number(item.amount), quantity:sum.quantity + Number(item.quantity)}), {amount:0, quantity:0});
     const row = (name, title, item, detail) => `<button type="button" class="branch" data-branch="${escape(name)}" aria-pressed="${name.toLowerCase() === branch.toLowerCase()}"><strong>${escape(title)}</strong><span class="money">${money(item.amount)}</span><small>${detail}</small><small>${unitsKnown(item) ? `${count(item.quantity)} units` : ''}</small></button>`;
@@ -219,9 +293,10 @@
     $('sales-error').hidden = false;
     data = null;
     $('hero-label').textContent = 'Sales not loaded';
-    ['hero-value', 'units', 'product-count'].forEach(id => { $(id).textContent = '–'; });
-    ['hero-note', 'week', 'branches', 'users'].forEach(id => { $(id).innerHTML = ''; });
+    ['hero-value', 'units', 'product-count', 'week-total', 'week-average', 'week-best'].forEach(id => { $(id).textContent = '–'; });
+    ['hero-note', 'week', 'week-best-day', 'branches', 'users'].forEach(id => { $(id).innerHTML = ''; });
     $('products-summary').textContent = 'See every product';
+    $('average-line').hidden = $('week-tip').hidden = true;
   }
 
   async function load({quiet = false} = {}) {
@@ -263,6 +338,10 @@
   $('next-day').addEventListener('click', () => goTo(addDays(day, 1)));
   $('today-button').addEventListener('click', () => goTo(today));
   $('week').addEventListener('click', event => { const button = event.target.closest('[data-day]'); if (button) goTo(button.dataset.day); });
+  // Pointing at a bar, or reaching it with the keyboard, shows its exact figure. A tap opens that day.
+  $('week').addEventListener('pointerover', event => { const button = event.target.closest('[data-day]'); if (button && event.pointerType === 'mouse') showTip(button); });
+  $('week').addEventListener('focusin', event => { if (event.target.matches(':focus-visible')) showTip(event.target); });
+  ['pointerleave', 'focusout'].forEach(type => $('week').addEventListener(type, () => { $('week-tip').hidden = true; }));
   $('branches').addEventListener('click', event => {
     const button = event.target.closest('[data-branch]');
     if (!button) return;
