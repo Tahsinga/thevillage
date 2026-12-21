@@ -4547,6 +4547,10 @@ class DailySalesTests(TestCase):
 		self.assertContains(self.client.get('/sales/'), 'href="/sales/products/"')
 		self.assertContains(self.client.get('/sales/products/'), 'href="/sales/"')
 
+	def test_pages_have_the_loading_circle(self):
+		for path in ('/login/', '/', '/sales/', '/sales/products/', '/stock/', '/stock/product-matrix/', '/history/'):
+			self.assertContains(self.client.get(path, follow=True), 'thevillage/loading.')
+
 	def test_bad_dates_are_rejected(self):
 		for value in ('nonsense', '2026-02-31', '0001-01-01'):
 			self.assertEqual(self.client.get('/api/sales/daily/', {'date': value}).status_code, 400)

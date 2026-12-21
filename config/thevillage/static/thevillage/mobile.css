@@ -118,3 +118,10 @@
   #matrix thead th:first-child { z-index:3; }
   #matrix .branch-state { font-size:11px; }
 }
+
+/* The loading circle (loading.js), on every screen size. It never blocks a tap. */
+.tv-loading { position:fixed; inset:0; z-index:2147483000; display:none; flex-direction:column; align-items:center; justify-content:center; gap:12px; width:132px; height:132px; margin:auto; padding:0; color:#075d5a; background:#fff; border:0; border-radius:18px; box-shadow:0 10px 40px rgba(13,29,30,.28); pointer-events:none; font:700 14px Arial,sans-serif; }
+.tv-loading.on { display:flex; }
+.tv-loading span { width:48px; height:48px; border:5px solid #d3e8e3; border-top-color:#087f78; border-radius:50%; animation:tv-turn .8s linear infinite; }
+@keyframes tv-turn { to { transform:rotate(360deg); } }
+@media (prefers-reduced-motion:reduce) { .tv-loading span { animation-duration:2.4s; } }
