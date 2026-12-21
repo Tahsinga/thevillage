@@ -2985,8 +2985,16 @@ def shop_today():
 
 @login_required(login_url='/login/')
 def daily_sales_page(request):
-    """Sales for one day (today unless another date is picked), by branch, user and product."""
+    """Sales for one day (today unless another date is picked), by branch and user."""
     response = render(request, 'thevillage/daily_sales.html', {'today': shop_today().isoformat()})
+    response['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+    return response
+
+
+@login_required(login_url='/login/')
+def products_sold_page(request):
+    """Every product sold on one day, opened from Daily sales."""
+    response = render(request, 'thevillage/products_sold.html', {'today': shop_today().isoformat()})
     response['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
     return response
 

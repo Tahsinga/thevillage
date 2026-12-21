@@ -2,7 +2,9 @@
 (() => {
   // Highlight the current page in the tab bar and the menu.
   document.querySelectorAll('.tv-tabs a, .tv-sheet a').forEach(link => {
-    if (link.getAttribute('href') === location.pathname) link.setAttribute('aria-current', 'page');
+    const href = link.getAttribute('href');
+    // A page opened from Daily sales keeps the Sales tab marked.
+    if (href === location.pathname || (href === '/sales/' && link.closest('.tv-tabs') && location.pathname.startsWith('/sales/'))) link.setAttribute('aria-current', 'page');
   });
 
   const sheet = document.querySelector('.tv-sheet');

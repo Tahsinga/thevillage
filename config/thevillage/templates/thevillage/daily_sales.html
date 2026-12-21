@@ -60,15 +60,13 @@
     .users small:nth-of-type(n+2) { grid-column:1/-1; }
     .users p { margin:0 0 14px; padding:10px 12px 0; color:var(--muted); font-size:14px; }
     .users p:last-child { margin-bottom:0; }
-    .search { width:100%; height:46px; margin-bottom:6px; padding:0 14px; color:var(--ink); background:#fbfcfa; border:1px solid #cbd7d2; border-radius:8px; font:16px Arial,sans-serif; }
-    .products { margin:0; padding:0; list-style:none; }
-    .products li { display:grid; grid-template-columns:minmax(0, 1fr) auto; gap:2px 14px; padding:11px 2px; border-top:1px solid var(--line); }
-    .products li:first-child { border-top:0; }
-    .products .name { overflow-wrap:anywhere; }
-    .more { width:100%; height:46px; margin-top:8px; color:var(--teal-dark); background:#e1f0eb; border:0; border-radius:8px; cursor:pointer; font:700 14px Arial,sans-serif; }
+    .open-products { display:flex; align-items:center; justify-content:space-between; gap:14px; min-height:76px; color:#fff; background:var(--teal); border-color:var(--teal); text-decoration:none; }
+    .open-products:hover { background:var(--teal-dark); }
+    .open-products strong { display:block; font:500 20px/1.2 Georgia,serif; }
+    .open-products small { display:block; margin-top:4px; color:#fff; font-size:14px; overflow-wrap:anywhere; }
+    .open-products .arrow { font-size:30px; line-height:1; }
     .empty { margin:0; color:var(--muted); }
     .alert { margin:0 0 14px; padding:12px 14px; color:#7c2a1c; background:#fbe9e6; border-radius:8px; }
-    .warn { margin:0 0 10px; padding:10px 12px; color:#6f4a00; background:#fdf3d8; border-radius:8px; font-size:14px; }
     .note { margin:16px 2px 0; color:var(--muted); font-size:13px; }
     .loading { opacity:.55; transition:opacity .15s; }
     @media (max-width:760px) {
@@ -119,13 +117,7 @@
           <h2 id="users-title">Sales per user</h2>
           <div class="users" id="users"></div>
         </section>
-        <section class="card">
-          <h2 id="products-title">Products sold</h2>
-          <p class="warn" id="no-price" hidden></p>
-          <input class="search" id="product-search" type="search" placeholder="Find a product" aria-label="Find a product" autocomplete="off">
-          <ul class="products" id="products"></ul>
-          <button class="more" id="show-all" type="button" hidden></button>
-        </section>
+        <a class="card open-products" id="open-products" href="/sales/products/"><span><strong>Products sold</strong><small id="products-summary">See every product</small></span><span class="arrow" aria-hidden="true">&#8250;</span></a>
       </div>
     </div>
     <p class="note" id="sales-note"></p>
@@ -134,14 +126,12 @@
 <script>
 (() => {
   const $ = id => document.getElementById(id);
-  const PAGE = 30;
   const params = new URLSearchParams(location.search);
   const validDate = value => /^\d{4}-\d{2}-\d{2}$/.test(value || '') && !Number.isNaN(Date.parse(value));
   let today = document.querySelector('main').dataset.today;
   let day = validDate(params.get('date')) && params.get('date') <= today ? params.get('date') : today;
   let branch = params.get('branch') || '';
   let data = null;
-  let showAll = false;
   let requestId = 0;
 
   const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[char]));
@@ -167,18 +157,9 @@
     const query = new URLSearchParams();
     if (day !== today) query.set('date', day);
     if (branch) query.set('branch', branch);
-    history.replaceState(null, '', query.toString() ? `?${query}` : location.pathname);
-  }
-
-  function renderProducts() {
-    const search = $('product-search').value.trim().toLowerCase();
-    const matches = data.products.filter(item => `${item.product_name} ${item.product_id}`.toLowerCase().includes(search));
-    const shown = showAll ? matches : matches.slice(0, PAGE);
-    $('products').innerHTML = shown.length
-      ? shown.map(item => `<li><span class="name">${escape(item.product_name)}</span><span class="money">${money(item.amount)}</span><small>${count(item.quantity)} sold</small></li>`).join('')
-      : `<li><span class="empty">${data.products.length ? 'No products match your search.' : 'No products received for this day.'}</span></li>`;
-    $('show-all').hidden = matches.length <= shown.length;
-    $('show-all').textContent = `Show all ${matches.length.toLocaleString()} products`;
+    const suffix = query.toString() ? `?${query}` : '';
+    history.replaceState(null, '', location.pathname + suffix);
+    $('open-products').href = `/sales/products/${suffix}`;
   }
 
   // Money without units: the till totals arrived for a day whose products did not.
@@ -196,7 +177,7 @@
       return `${heading}<ul>${users.map(item => `<li><strong>${escape(item.user)}</strong><span class="money">${money(item.amount)}</span><small>${count(item.receipts)} receipt${item.receipts === 1 ? '' : 's'}</small>${item.payments.length ? `<small>${item.payments.map(payment => `${escape(payment.method)}: ${escape(paid(payment))}`).join(' &middot; ')}</small>` : ''}${Number(item.returns_amount) ? `<small>Returns already taken off: ${money(item.returns_amount)}</small>` : ''}</li>`).join('')}</ul>`;
     }).join('') : '<p class="empty" style="padding:0">No sales received for this day.</p>';
     $('sales-note').textContent = !shown.length || shown.every(item => item.from_till)
-      ? 'Totals per branch and user are the till totals in USD, with discounts and returns taken off, as on the printed end-of-day report. Product amounts are units sold multiplied by the selling price, so they can add up to a little more.'
+      ? 'Totals per branch and user are the till totals in USD, with discounts and returns taken off, as on the printed end-of-day report.'
       : 'Where a branch has not sent its sales per user, its total is units sold multiplied by the selling price, without till discounts.';
   }
 
@@ -227,12 +208,10 @@
       ? row('', 'All branches', all, 'Total') + data.branches.map(item => row(item.branch, item.branch, item, item.updated_at ? `Updated ${timeOf(item.updated_at)}` : 'No sales received')).join('')
       : '<p class="empty" style="padding:0 12px 14px">No branch has connected yet. Sales appear here once a branch PC starts syncing.</p>';
 
-    const one = data.no_price_count === 1;
-    $('products-title').textContent = branch ? `Products sold at ${branch}` : 'Products sold';
-    $('no-price').hidden = !data.no_price_count;
-    $('no-price').textContent = `${data.no_price_count} product${one ? ' has' : 's have'} no selling price, so ${one ? 'its' : 'their'} sales count as ${money(0)}.`;
     renderUsers();
-    renderProducts();
+    const best = data.products[0];
+    $('products-summary').textContent = !best ? 'No products received for this day'
+      : `${count(data.product_count)} product${data.product_count === 1 ? '' : 's'}. Best seller: ${best.product_name}`;
   }
 
   function showError() {
@@ -241,9 +220,8 @@
     data = null;
     $('hero-label').textContent = 'Sales not loaded';
     ['hero-value', 'units', 'product-count'].forEach(id => { $(id).textContent = '–'; });
-    ['hero-note', 'week', 'branches', 'users', 'products'].forEach(id => { $(id).innerHTML = ''; });
-    $('no-price').hidden = true;
-    $('show-all').hidden = true;
+    ['hero-note', 'week', 'branches', 'users'].forEach(id => { $(id).innerHTML = ''; });
+    $('products-summary').textContent = 'See every product';
   }
 
   async function load({quiet = false} = {}) {
@@ -277,7 +255,6 @@
   function goTo(value) {
     if (!validDate(value)) { syncControls(); return; }
     day = value > today ? today : value;
-    showAll = false;
     load();
   }
 
@@ -290,11 +267,8 @@
     const button = event.target.closest('[data-branch]');
     if (!button) return;
     branch = button.dataset.branch;
-    showAll = false;
     load();
   });
-  $('product-search').addEventListener('input', () => { if (data) renderProducts(); });
-  $('show-all').addEventListener('click', () => { showAll = true; renderProducts(); });
   // Today keeps changing while the page is open.
   const refresh = () => { if (!document.hidden && day === today) load({quiet:true}); };
   setInterval(refresh, 60000);

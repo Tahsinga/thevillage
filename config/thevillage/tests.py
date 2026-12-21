@@ -4543,6 +4543,10 @@ class DailySalesTests(TestCase):
 		with patch('thevillage.views.timezone.now', return_value=datetime(2026, 12, 20, 22, 30, tzinfo=datetime_timezone.utc)):
 			self.assertEqual(self.client.get('/api/sales/daily/').json()['date'], '2026-12-21')
 
+	def test_daily_sales_opens_the_products_page(self):
+		self.assertContains(self.client.get('/sales/'), 'href="/sales/products/"')
+		self.assertContains(self.client.get('/sales/products/'), 'href="/sales/"')
+
 	def test_bad_dates_are_rejected(self):
 		for value in ('nonsense', '2026-02-31', '0001-01-01'):
 			self.assertEqual(self.client.get('/api/sales/daily/', {'date': value}).status_code, 400)
@@ -4550,4 +4554,5 @@ class DailySalesTests(TestCase):
 	def test_login_is_required(self):
 		self.client.logout()
 		self.assertEqual(self.client.get('/sales/').status_code, 302)
+		self.assertEqual(self.client.get('/sales/products/').status_code, 302)
 		self.assertEqual(self.client.get('/api/sales/daily/').status_code, 302)

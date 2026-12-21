@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>TheVillage | Products sold</title>
+  <style>
+    :root { --ink:#182326; --muted:#5d6b6d; --line:#dbe3df; --paper:#f5f7f4; --teal:#087f78; --teal-dark:#075d5a; --teal-soft:#a9d3cb; }
+    * { box-sizing:border-box; }
+    [hidden] { display:none !important; }
+    body { margin:0; color:var(--ink); background:var(--paper); font:15px/1.45 Arial,sans-serif; }
+    .shell { min-height:100vh; background:linear-gradient(135deg, #f8faf7 0, #edf3ef 100%); }
+    header { display:flex; align-items:center; justify-content:space-between; gap:24px; max-width:1120px; margin:auto; padding:64px 28px 22px; }
+    h1 { margin:0; font:500 32px/1.1 Georgia,serif; white-space:nowrap; }
+    .nav { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:4px 18px; }
+    .nav a, .nav button { min-height:0; padding:6px 0; color:var(--teal-dark); background:none; border:0; cursor:pointer; font:700 13px Arial,sans-serif; text-decoration:none; }
+    .nav [aria-current] { box-shadow:inset 0 -2px 0 var(--teal); }
+    .nav form { margin:0; }
+    main { max-width:1120px; margin:auto; padding:0 28px 48px; }
+    .day { display:grid; grid-template-columns:48px minmax(0, 320px) 48px auto; gap:8px; justify-content:start; margin-bottom:14px; }
+    .day button { height:48px; padding:0 16px; color:var(--teal-dark); background:#fff; border:1px solid #cbd7d2; border-radius:8px; cursor:pointer; font:700 14px Arial,sans-serif; }
+    .day button:disabled { color:#a3afac; background:#f3f6f4; cursor:default; }
+    .day .step { padding:0; font-size:24px; line-height:1; }
+    .day input { width:100%; height:48px; padding:0 12px; color:var(--ink); background:#fff; border:1px solid #cbd7d2; border-radius:8px; font:600 16px Arial,sans-serif; }
+    :is(button, input, select, a):focus-visible { outline:3px solid #7cc4ba; outline-offset:1px; }
+    .card { padding:18px; background:#fff; border:1px solid var(--line); border-radius:10px; }
+    .hero { color:#fff; background:var(--teal-dark); border-color:var(--teal-dark); }
+    .hero-label { margin:0; color:#d3e8e3; font-size:14px; }
+    .hero-value { margin:4px 0 6px; font:500 46px/1.05 Georgia,serif; overflow-wrap:anywhere; }
+    .hero dl { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:16px 0 0; padding-top:14px; border-top:1px solid rgba(255,255,255,.2); }
+    .hero dt { color:#d3e8e3; font-size:13px; }
+    .hero dd { margin:2px 0 0; font:500 22px Georgia,serif; }
+    .money { font-weight:700; font-variant-numeric:tabular-nums; text-align:right; white-space:nowrap; }
+    small { color:var(--muted); font-size:13px; }
+    .search { width:100%; height:46px; margin-bottom:6px; padding:0 14px; color:var(--ink); background:#fbfcfa; border:1px solid #cbd7d2; border-radius:8px; font:16px Arial,sans-serif; }
+    .products { margin:0; padding:0; list-style:none; }
+    .products li { display:grid; grid-template-columns:minmax(0, 1fr) auto; gap:2px 14px; padding:11px 2px; border-top:1px solid var(--line); }
+    .products li:first-child { border-top:0; }
+    .products .name { overflow-wrap:anywhere; }
+    .more { width:100%; height:46px; margin-top:8px; color:var(--teal-dark); background:#e1f0eb; border:0; border-radius:8px; cursor:pointer; font:700 14px Arial,sans-serif; }
+    .empty { margin:0; color:var(--muted); }
+    .alert { margin:0 0 14px; padding:12px 14px; color:#7c2a1c; background:#fbe9e6; border-radius:8px; }
+    .warn { margin:0 0 10px; padding:10px 12px; color:#6f4a00; background:#fdf3d8; border-radius:8px; font-size:14px; }
+    .note { margin:16px 2px 0; color:var(--muted); font-size:13px; }
+    .loading { opacity:.55; transition:opacity .15s; }
+    .back { display:inline-flex; align-items:center; min-height:44px; margin-bottom:6px; color:var(--teal-dark); font-weight:700; text-decoration:none; }
+    .back:hover { text-decoration:underline; }
+    .day { grid-template-columns:48px minmax(0, 240px) 48px minmax(0, 260px) auto; }
+    .day select { width:100%; height:48px; padding:0 12px; color:var(--ink); background:#fff; border:1px solid #cbd7d2; border-radius:8px; font:600 16px Arial,sans-serif; }
+    .page { display:grid; grid-template-columns:minmax(0, 4fr) minmax(0, 8fr); gap:14px; align-items:start; }
+    .tools { display:grid; grid-template-columns:minmax(0, 1fr) auto; gap:10px; margin-bottom:8px; }
+    .tools .search { margin:0; }
+    .sort { display:grid; grid-template-columns:repeat(3, auto); padding:3px; background:#edf3ef; border-radius:8px; }
+    .sort button { min-height:40px; padding:0 14px; color:var(--teal-dark); background:none; border:0; border-radius:6px; cursor:pointer; font:700 14px Arial,sans-serif; white-space:nowrap; }
+    .sort [aria-pressed=true] { color:#fff; background:var(--teal-dark); }
+    .products li { padding:13px 2px; }
+    .products .name { font-weight:600; }
+    .products small:last-of-type { text-align:right; }
+    .track { grid-column:1/-1; height:6px; margin-top:6px; background:#edf3ef; border-radius:3px; }
+    .track span { display:block; min-width:2px; height:100%; background:var(--teal); border-radius:3px; }
+    .found { margin:0 2px 4px; color:var(--muted); font-size:14px; }
+    @media (max-width:760px) {
+      .day { grid-template-columns:48px minmax(0, 1fr) 48px; margin-bottom:12px; }
+      .day #branch, .day #today-button { grid-column:1/-1; }
+      .page { grid-template-columns:minmax(0, 1fr); gap:12px; }
+      .card { padding:16px; }
+      .tools { grid-template-columns:minmax(0, 1fr); }
+      .sort { grid-template-columns:repeat(3, 1fr); }
+    }
+  </style>
+  {% include 'thevillage/_mobile_head.html' %}
+</head>
+<body>
+<div class="shell">
+  <header>
+    <h1>Products sold</h1>
+    <nav class="nav" aria-label="Main navigation"><a href="/sales/">Daily sales</a><a href="/stock/">Main stock</a><a href="/stock/product-matrix/">Branch stock matrix</a><a href="/stock/movements/history/">Product movements</a><a href="/">Sale control</a><a href="/history/">Cancellation history</a><form method="post" action="/logout/">{% csrf_token %}<button type="submit">Sign out</button></form></nav>
+  </header>
+  <main data-today="{{ today }}">
+    <a class="back" id="back" href="/sales/">&#8249;&nbsp; Daily sales</a>
+    <div class="day">
+      <button class="step" id="previous-day" type="button" aria-label="Previous day">&#8249;</button>
+      <input id="sales-date" type="date" value="{{ today }}" max="{{ today }}" aria-label="Sales date">
+      <button class="step" id="next-day" type="button" aria-label="Next day" disabled>&#8250;</button>
+      <select id="branch" aria-label="Branch"><option value="">All branches</option></select>
+      <button id="today-button" type="button" hidden>Back to today</button>
+    </div>
+    <p class="alert" id="sales-error" role="alert" hidden></p>
+    <div class="page" id="sales" aria-busy="true">
+      <section class="card hero" aria-live="polite">
+        <p class="hero-label" id="hero-label">Loading products...</p>
+        <p class="hero-value" id="hero-value">&ndash;</p>
+        <dl><div><dt>Units sold</dt><dd id="units">&ndash;</dd></div><div><dt>Different products</dt><dd id="product-count">&ndash;</dd></div></dl>
+      </section>
+      <section class="card">
+        <p class="warn" id="no-price" hidden></p>
+        <div class="tools">
+          <input class="search" id="product-search" type="search" placeholder="Find a product" aria-label="Find a product" autocomplete="off">
+          <div class="sort" id="sort" role="group" aria-label="Sort products by"><button type="button" data-sort="amount" aria-pressed="true">Money</button><button type="button" data-sort="quantity" aria-pressed="false">Units</button><button type="button" data-sort="name" aria-pressed="false">A to Z</button></div>
+        </div>
+        <p class="found" id="found" aria-live="polite" hidden></p>
+        <ul class="products" id="products"></ul>
+        <button class="more" id="show-all" type="button" hidden></button>
+      </section>
+    </div>
+    <p class="note">Product amounts are units sold multiplied by the selling price. Till discounts are not taken off, so they can add up to a little more than the total on Daily sales.</p>
+  </main>
+</div>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const PAGE = 50;
+  const params = new URLSearchParams(location.search);
+  const validDate = value => /^\d{4}-\d{2}-\d{2}$/.test(value || '') && !Number.isNaN(Date.parse(value));
+  let today = document.querySelector('main').dataset.today;
+  let day = validDate(params.get('date')) && params.get('date') <= today ? params.get('date') : today;
+  let branch = params.get('branch') || '';
+  let sort = 'amount';
+  let data = null;
+  let showAll = false;
+  let requestId = 0;
+
+  const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[char]));
+  const moneyFormat = new Intl.NumberFormat('en-US', {style:'currency', currency:'USD'});
+  const money = value => moneyFormat.format(Number(value));
+  const count = value => Number(value).toLocaleString('en-US', {maximumFractionDigits:3});
+  const asDate = value => new Date(`${value}T00:00:00Z`);
+  const format = (value, options) => new Intl.DateTimeFormat('en-GB', {...options, timeZone:'UTC'}).format(asDate(value));
+  const addDays = (value, days) => { const date = asDate(value); date.setUTCDate(date.getUTCDate() + days); return date.toISOString().slice(0, 10); };
+  const dayName = value => value === today ? 'today' : format(value, {weekday:'long', day:'numeric', month:'long', year:'numeric'});
+
+  function syncControls() {
+    $('sales-date').value = day;
+    $('sales-date').max = today;
+    $('next-day').disabled = day >= today;
+    $('today-button').hidden = day === today;
+    const query = new URLSearchParams();
+    if (day !== today) query.set('date', day);
+    if (branch) query.set('branch', branch);
+    const suffix = query.toString() ? `?${query}` : '';
+    history.replaceState(null, '', location.pathname + suffix);
+    $('back').href = `/sales/${suffix}`;
+  }
+
+  function renderBranches() {
+    const names = data ? data.branches.map(item => item.branch).sort((a, b) => a.localeCompare(b)) : [];
+    const chosen = names.find(name => name.toLowerCase() === branch.toLowerCase());
+    if (branch && !chosen) names.unshift(branch);
+    $('branch').innerHTML = ['', ...names].map(name => `<option value="${escape(name)}">${escape(name || 'All branches')}</option>`).join('');
+    $('branch').value = chosen || branch;
+  }
+
+  function renderProducts() {
+    const search = $('product-search').value.trim().toLowerCase();
+    const matches = data.products.filter(item => `${item.product_name} ${item.product_id}`.toLowerCase().includes(search));
+    const byName = (a, b) => a.product_name.localeCompare(b.product_name);
+    matches.sort((a, b) => (sort === 'name' ? 0 : Number(b[sort]) - Number(a[sort])) || byName(a, b));
+    // Bars compare with the best seller of the day, so they keep their length while searching.
+    const measure = sort === 'quantity' ? 'quantity' : 'amount';
+    const highest = Math.max(0, ...data.products.map(item => Number(item[measure])));
+    const shown = showAll ? matches : matches.slice(0, PAGE);
+    $('products').innerHTML = shown.length
+      ? shown.map(item => {
+        const each = Number(item.amount) / Number(item.quantity);
+        return `<li><span class="name">${escape(item.product_name)}</span><span class="money">${money(item.amount)}</span><small>${count(item.quantity)} sold</small><small>${Number(item.amount) ? `${money(each)} each` : 'No selling price'}</small><div class="track" aria-hidden="true"><span style="width:${highest ? Number(item[measure]) / highest * 100 : 0}%"></span></div></li>`;
+      }).join('')
+      : `<li><span class="empty">${data.products.length ? 'No products match your search.' : 'No products received for this day.'}</span></li>`;
+    $('found').hidden = !search || !matches.length;
+    $('found').textContent = `${matches.length.toLocaleString()} of ${data.products.length.toLocaleString()} products, ${money(matches.reduce((sum, item) => sum + Number(item.amount), 0))}`;
+    $('show-all').hidden = matches.length <= shown.length;
+    $('show-all').textContent = `Show all ${matches.length.toLocaleString()} products`;
+  }
+
+  function render() {
+    renderBranches();
+    $('hero-label').textContent = `${branch || 'All branches'}, ${dayName(data.date)}`;
+    $('hero-value').textContent = money(data.products.reduce((sum, item) => sum + Number(item.amount), 0));
+    $('units').textContent = count(data.quantity);
+    $('product-count').textContent = count(data.product_count);
+    const one = data.no_price_count === 1;
+    $('no-price').hidden = !data.no_price_count;
+    $('no-price').textContent = `${data.no_price_count} product${one ? ' has' : 's have'} no selling price, so ${one ? 'its' : 'their'} sales count as ${money(0)}.`;
+    renderProducts();
+  }
+
+  function showError() {
+    $('sales-error').textContent = 'Could not load the products. Check your internet connection and try again.';
+    $('sales-error').hidden = false;
+    data = null;
+    renderBranches();
+    $('hero-label').textContent = 'Products not loaded';
+    ['hero-value', 'units', 'product-count'].forEach(id => { $(id).textContent = '–'; });
+    $('products').innerHTML = '';
+    ['no-price', 'found', 'show-all'].forEach(id => { $(id).hidden = true; });
+  }
+
+  async function load({quiet = false} = {}) {
+    const id = ++requestId;
+    syncControls();
+    if (!quiet) $('sales').classList.add('loading');
+    try {
+      const response = await fetch(`/api/sales/daily/?${new URLSearchParams({date:day, branch})}`, {cache:'no-store'});
+      if (response.redirected) { location.href = `/login/?next=${encodeURIComponent(location.pathname + location.search)}`; return; }
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.message);
+      if (id !== requestId) return;
+      if (result.today !== today) {
+        // Left open past midnight: keep following today.
+        const following = day === today;
+        today = result.today;
+        if (following) { day = today; await load({quiet:true}); return; }
+        syncControls();
+      }
+      data = result;
+      $('sales-error').hidden = true;
+      render();
+    } catch (error) {
+      // A failed background refresh keeps the figures already on screen.
+      if (id === requestId && !(quiet && data)) showError();
+    } finally {
+      if (id === requestId) { $('sales').classList.remove('loading'); $('sales').setAttribute('aria-busy', 'false'); }
+    }
+  }
+
+  function goTo(value) {
+    if (!validDate(value)) { syncControls(); return; }
+    day = value > today ? today : value;
+    showAll = false;
+    load();
+  }
+
+  $('sales-date').addEventListener('change', event => goTo(event.target.value));
+  $('previous-day').addEventListener('click', () => goTo(addDays(day, -1)));
+  $('next-day').addEventListener('click', () => goTo(addDays(day, 1)));
+  $('today-button').addEventListener('click', () => goTo(today));
+  $('branch').addEventListener('change', event => { branch = event.target.value; showAll = false; load(); });
+  $('sort').addEventListener('click', event => {
+    const button = event.target.closest('[data-sort]');
+    if (!button) return;
+    sort = button.dataset.sort;
+    $('sort').querySelectorAll('button').forEach(item => item.setAttribute('aria-pressed', item === button));
+    if (data) renderProducts();
+  });
+  $('product-search').addEventListener('input', () => { if (data) renderProducts(); });
+  $('show-all').addEventListener('click', () => { showAll = true; renderProducts(); });
+  // Today keeps changing while the page is open.
+  const refresh = () => { if (!document.hidden && day === today) load({quiet:true}); };
+  setInterval(refresh, 60000);
+  document.addEventListener('visibilitychange', refresh);
+  load();
+})();
+</script>
+{% include 'thevillage/_mobile_nav.html' %}
+{% include 'thevillage/_bandwidth_meter.html' %}
+</body>
+</html>

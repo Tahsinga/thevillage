@@ -19,7 +19,7 @@ import logging
 from django.contrib import admin
 from django.contrib.auth import views as auth_views
 from django.urls import include, path
-from thevillage.views import bandwidth_usage, daily_sales_page, branch_settings_page, branch_restore_page, cancellation_history, deleted_products_page, renamed_products_page, favicon, health_check, index, main_stock, movement_adjustments_page, product_movement_history, product_stock_matrix, stock_transfer_history_page, user_management
+from thevillage.views import bandwidth_usage, daily_sales_page, branch_settings_page, branch_restore_page, cancellation_history, deleted_products_page, renamed_products_page, favicon, health_check, index, main_stock, movement_adjustments_page, product_movement_history, product_stock_matrix, products_sold_page, stock_transfer_history_page, user_management
 
 logger = logging.getLogger(__name__)
 
@@ -51,6 +51,7 @@ urlpatterns = [
     path('health', health_check, name='health_check_root'),
     path('health/', health_check, name='health_check_root_slash'),
     path('sales/', daily_sales_page, name='daily_sales_page'),
+    path('sales/products/', products_sold_page, name='products_sold_page'),
     path('stock/', main_stock, name='main_stock_page'),
     path('stock/settings/', branch_settings_page, name='branch_settings_page'),
     path('stock/transfers/history/', stock_transfer_history_page, name='stock_transfer_history_page'),
