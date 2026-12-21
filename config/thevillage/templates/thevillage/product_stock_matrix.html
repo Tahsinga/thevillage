@@ -57,6 +57,8 @@
     .empty { color:#8a9690; }
     td.quantity[data-product-id] { cursor:pointer; }
     td.quantity[data-product-id]:hover { color:var(--teal-dark); background:#e9f5ef; }
+    .more-rows { position:sticky; left:0; display:block; width:100%; min-height:48px; margin:0; color:var(--teal-dark); background:#e1f0eb; border:0; border-radius:0; }
+    .more-rows[hidden] { display:none; }
     .cell-preview { display:block; margin-top:4px; color:var(--teal-dark); font:700 9px/1.25 Arial,sans-serif; }
     .cell-editor { display:block; min-width:0; height:32px; margin-top:4px; padding:5px; text-align:center; font-size:12px; }
     @media (max-width:760px) {
@@ -136,6 +138,7 @@
           <thead><tr id="matrix-heading"><th scope="col">Product</th></tr></thead>
           <tbody id="matrix-body"></tbody>
         </table>
+        <button id="more-rows" class="more-rows" type="button" hidden></button>
       </div>
     </section>
   </main>
@@ -156,6 +159,17 @@
   let submittingUpdates = false;
   let editingKey = '';
   const stagedUpdates = new Map();
+  // Only the rows near the screen are drawn; the rest are added while scrolling. Drawing every
+  // product for every branch froze phones on opening, on each letter searched and on each tap.
+  const MATRIX_ROWS = 60;
+  const moreRows = document.getElementById('more-rows');
+  let visibleProducts = [];
+  let shownRows = 0;
+  let shownQuery = '';
+  let loadedData = '';
+  const rowsObserver = new IntersectionObserver(entries => {
+    if (entries.some(entry => entry.isIntersecting)) addRows(MATRIX_ROWS);
+  }, { rootMargin: '1200px 0px' });
 
   function draftKey(branchKey, productId) {
     return `${branchKey}:${productId}`;
@@ -234,44 +248,93 @@
     });
 
     const query = search.value.trim().toLocaleLowerCase();
-    body.replaceChildren();
-    const visibleProducts = products.filter(product =>
+    visibleProducts = products.filter(product =>
       `${product.product_name} ${product.product_id}`.toLocaleLowerCase().includes(query)
     );
-    visibleProducts.forEach(product => {
-      const row = document.createElement('tr');
-      row.classList.toggle('has-staged-update', [...stagedUpdates.values()].some(
-        update => String(update.productId) === String(product.product_id)
-      ));
-      const label = document.createElement('th');
-      label.scope = 'row';
-      label.textContent = `${product.product_name || 'Unnamed product'} (${product.product_id})`;
-      row.append(label);
-      branches.forEach(branch => {
-        const cell = document.createElement('td');
-        cell.className = 'quantity';
-        const quantity = product.quantities[branch.key];
-        if (quantity === undefined) {
-          cell.classList.add('empty');
-          cell.textContent = '—';
-        } else {
-          const key = draftKey(branch.key, product.product_id);
-          cell.dataset.productId = product.product_id;
-          cell.dataset.branchKey = branch.key;
-          cell.dataset.currentQuantity = quantity;
-          cell.tabIndex = 0;
-          cell.setAttribute('aria-label', `${product.product_name}, ${branch.name}: ${quantity}. Activate to edit stock.`);
-          cell.title = 'Click to stage a stock take or stock addition';
-          const update = stagedUpdates.get(key);
-          if (editingKey === key) renderCellEditor(cell, quantity, branch.key, product.product_id, update);
-          else showCellValue(cell, quantity, update);
-        }
-        row.append(cell);
-      });
-      body.append(row);
-    });
+    // New figures for the same list keep as many rows as were already on screen.
+    const rowCount = query === shownQuery ? Math.max(shownRows, MATRIX_ROWS) : MATRIX_ROWS;
+    shownQuery = query;
+    shownRows = 0;
+    body.replaceChildren();
+    addRows(rowCount);
+    showStatus();
+  }
+
+  function showStatus() {
     statusElement.textContent = `${visibleProducts.length} of ${products.length} products · ${branches.length} branches`;
     statusElement.classList.remove('error');
+  }
+
+  function addRows(count) {
+    const staged = stagedProductIds();
+    const rows = document.createDocumentFragment();
+    const next = visibleProducts.slice(shownRows, shownRows + count);
+    next.forEach(product => rows.append(matrixRow(product, staged)));
+    body.append(rows);
+    shownRows += next.length;
+    rowsObserver.disconnect();
+    moreRows.hidden = shownRows >= visibleProducts.length;
+    if (moreRows.hidden) return;
+    moreRows.textContent = `Show more products (${shownRows.toLocaleString()} of ${visibleProducts.length.toLocaleString()})`;
+    rowsObserver.observe(moreRows);
+  }
+
+  function stagedProductIds() {
+    return new Set([...stagedUpdates.values()].map(update => String(update.productId)));
+  }
+
+  function matrixRow(product, staged) {
+    const row = document.createElement('tr');
+    row.classList.toggle('has-staged-update', staged.has(String(product.product_id)));
+    const label = document.createElement('th');
+    label.scope = 'row';
+    label.textContent = `${product.product_name || 'Unnamed product'} (${product.product_id})`;
+    row.append(label);
+    branches.forEach(branch => {
+      const cell = document.createElement('td');
+      cell.className = 'quantity';
+      const quantity = product.quantities[branch.key];
+      if (quantity === undefined) {
+        cell.classList.add('empty');
+        cell.textContent = '—';
+      } else {
+        cell.dataset.productId = product.product_id;
+        cell.dataset.branchKey = branch.key;
+        cell.dataset.currentQuantity = quantity;
+        cell.tabIndex = 0;
+        cell.setAttribute('aria-label', `${product.product_name}, ${branch.name}: ${quantity}. Activate to edit stock.`);
+        cell.title = 'Click to stage a stock take or stock addition';
+        fillCell(cell);
+      }
+      row.append(cell);
+    });
+    return row;
+  }
+
+  function fillCell(cell) {
+    const {branchKey, productId, currentQuantity} = cell.dataset;
+    const key = draftKey(branchKey, productId);
+    const update = stagedUpdates.get(key);
+    if (editingKey === key) renderCellEditor(cell, currentQuantity, branchKey, productId, update);
+    else showCellValue(cell, currentQuantity, update);
+  }
+
+  // Redraw single quantities instead of the whole table.
+  function refreshCells(keys) {
+    const wanted = new Set(keys.filter(Boolean));
+    if (!wanted.size) return;
+    const staged = stagedProductIds();
+    body.querySelectorAll('td.quantity[data-product-id]').forEach(cell => {
+      if (!wanted.has(draftKey(cell.dataset.branchKey, cell.dataset.productId))) return;
+      fillCell(cell);
+      cell.parentElement.classList.toggle('has-staged-update', staged.has(cell.dataset.productId));
+    });
+  }
+
+  function editCell(key) {
+    const previous = editingKey;
+    editingKey = key;
+    refreshCells(previous === key ? [key] : [previous, key]);
   }
 
   async function loadMatrix(silent = false) {
@@ -295,8 +358,15 @@
       if (!Array.isArray(data.branches) || !Array.isArray(data.products)) {
         throw new Error('The stock response was not in the expected format.');
       }
+      // The page asks again every 15 seconds; the table is only redrawn when something changed.
+      const received = JSON.stringify([data.branches.map(branch => [branch.key, branch.name, branch.online]), data.products]);
       branches = data.branches;
       products = data.products;
+      if (received === loadedData) {
+        showStatus();
+        return;
+      }
+      loadedData = received;
       renderMatrix();
     } catch (error) {
       statusElement.textContent = error.message || 'Could not load branch stock.';
@@ -315,8 +385,7 @@
       updateMessage.classList.remove('error');
       return;
     }
-    editingKey = draftKey(cell.dataset.branchKey, cell.dataset.productId);
-    renderMatrix();
+    editCell(draftKey(cell.dataset.branchKey, cell.dataset.productId));
   });
 
   body.addEventListener('keydown', event => {
@@ -328,17 +397,16 @@
         updateMessage.classList.remove('error');
         return;
       }
-      editingKey = draftKey(cell.dataset.branchKey, cell.dataset.productId);
-      renderMatrix();
+      editCell(draftKey(cell.dataset.branchKey, cell.dataset.productId));
+      return;
     }
     if (event.target instanceof HTMLInputElement && event.key === 'Enter') {
       event.preventDefault();
-      editingKey = '';
-      renderMatrix();
+      editCell('');
+      return;
     }
     if (event.target instanceof HTMLInputElement && event.key === 'Escape') {
-      editingKey = '';
-      renderMatrix();
+      editCell('');
     }
   });
 
@@ -369,19 +437,23 @@
   });
 
   updateMode.addEventListener('change', () => {
-    editingKey = '';
+    editCell('');
     updateMessage.textContent = '';
     updateMessage.classList.remove('error');
     updateDraftSummary();
-    renderMatrix();
   });
 
-  clearButton.addEventListener('click', () => {
+  function clearStagedUpdates() {
+    const keys = [...stagedUpdates.keys(), editingKey];
     stagedUpdates.clear();
     editingKey = '';
+    refreshCells(keys);
+  }
+
+  clearButton.addEventListener('click', () => {
+    clearStagedUpdates();
     updateMessage.textContent = 'Staged edits cleared.';
     updateMessage.classList.remove('error');
-    renderMatrix();
     updateDraftSummary();
   });
 
@@ -425,8 +497,7 @@
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.message || `Could not submit stock updates (HTTP ${response.status}).`);
-      stagedUpdates.clear();
-      editingKey = '';
+      clearStagedUpdates();
       document.getElementById('update-reference').value = '';
       updateMessage.textContent = `${data.queued} stock update${data.queued === 1 ? '' : 's'} queued. Branches will apply them when they sync.`;
       await loadMatrix();
@@ -436,11 +507,11 @@
     } finally {
       submittingUpdates = false;
       updateDraftSummary();
-      renderMatrix();
     }
   });
 
   search.addEventListener('input', renderMatrix);
+  moreRows.addEventListener('click', () => addRows(MATRIX_ROWS));
   document.getElementById('refresh').addEventListener('click', () => loadMatrix());
   loadMatrix();
   window.setInterval(() => {
