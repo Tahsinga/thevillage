@@ -32,6 +32,7 @@ public sealed class DashboardForm : Form
         _connectionForm = connectionForm;
 
         Text = "Main PC Dashboard";
+        Icon = AppIcon.Value;
         StartPosition = FormStartPosition.CenterScreen;
         FormBorderStyle = FormBorderStyle.FixedSingle;
         MaximizeBox = false;

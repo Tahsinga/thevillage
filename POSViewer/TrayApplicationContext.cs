@@ -19,7 +19,7 @@ internal sealed class TrayApplicationContext : ApplicationContext
 
         _notifyIcon = new NotifyIcon
         {
-            Icon = SystemIcons.Application,
+            Icon = new Icon(AppIcon.Value, SystemInformation.SmallIconSize),
             Text = "TheVillage POS",
             ContextMenuStrip = _contextMenu,
             Visible = true

@@ -22,6 +22,7 @@ from django.db.models import Count, BigIntegerField, Case, DateTimeField, F, Int
 from django.db.models.functions import Cast, Coalesce, Substr
 from django.http import JsonResponse, HttpResponse
 from django.shortcuts import redirect, render
+from django.templatetags.static import static
 from django.utils import timezone
 from django.utils.dateparse import parse_date, parse_datetime, parse_time
 from django.views.decorators.csrf import csrf_exempt
@@ -5572,8 +5573,8 @@ def branch_status(request):
 
 @csrf_exempt
 def favicon(request):
-    """Favicon endpoint - returns empty response"""
-    return HttpResponse('', content_type='image/x-icon')
+    """For browsers that ask for /favicon.ico without reading the page."""
+    return redirect(static('thevillage/icons/favicon.ico'))
 
 
 @csrf_exempt

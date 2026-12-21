@@ -4595,6 +4595,13 @@ class DailySalesTests(TestCase):
 		with patch('thevillage.views.timezone.now', return_value=datetime(2026, 12, 20, 22, 30, tzinfo=datetime_timezone.utc)):
 			self.assertEqual(self.client.get('/api/sales/daily/').json()['date'], '2026-12-21')
 
+	def test_pages_have_the_restaurant_icon(self):
+		for path in ('/login/', '/sales/', '/stock/'):
+			page = self.client.get(path)
+			for name in ('favicon.', 'icon.', 'apple-touch-icon.', 'site.'):
+				self.assertContains(page, f'thevillage/icons/{name}')
+		self.assertIn('thevillage/icons/favicon.', self.client.get('/favicon.ico').url)
+
 	def test_the_site_opens_on_daily_sales(self):
 		self.assertRedirects(self.client.get('/'), '/sales/')
 		self.assertContains(self.client.get('/sales/'), 'href="/sale-control/"')

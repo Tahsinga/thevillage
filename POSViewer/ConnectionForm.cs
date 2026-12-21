@@ -105,6 +105,7 @@ public sealed class ConnectionForm : Form
     private void InitializeComponent()
     {
         Text = "SQL Connection";
+        Icon = AppIcon.Value;
         StartPosition = FormStartPosition.CenterScreen;
         FormBorderStyle = FormBorderStyle.FixedSingle;
         MaximizeBox = false;

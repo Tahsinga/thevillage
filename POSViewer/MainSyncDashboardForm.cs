@@ -29,6 +29,7 @@ public sealed class MainSyncDashboardForm : Form
         _connectionForm = connectionForm;
 
         Text = "Main Sync Dashboard";
+        Icon = AppIcon.Value;
         StartPosition = FormStartPosition.CenterScreen;
         FormBorderStyle = FormBorderStyle.FixedSingle;
         MaximizeBox = false;

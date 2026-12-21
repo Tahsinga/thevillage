@@ -39,6 +39,7 @@ public sealed class BranchSyncDashboardForm : Form
         _connectionForm = connectionForm;
 
         Text = "Branch Sync Dashboard";
+        Icon = AppIcon.Value;
         StartPosition = FormStartPosition.CenterScreen;
         FormBorderStyle = FormBorderStyle.FixedSingle;
         MaximizeBox = false;
