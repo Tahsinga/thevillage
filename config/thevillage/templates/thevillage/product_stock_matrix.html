@@ -61,7 +61,34 @@
     .more-rows[hidden] { display:none; }
     .cell-preview { display:block; margin-top:4px; color:var(--teal-dark); font:700 9px/1.25 Arial,sans-serif; }
     .cell-editor { display:block; min-width:0; height:32px; margin-top:4px; padding:5px; text-align:center; font-size:12px; }
+    .phone-only { display:none; }
+    .entry { width:min(440px, calc(100vw - 16px)); max-width:none; max-height:calc(100dvh - 16px); margin:8px auto auto; padding:0; overflow:auto; color:var(--ink); background:#fff; border:0; border-radius:16px; box-shadow:0 20px 60px rgba(13,29,30,.35); }
+    .entry::backdrop { background:rgba(13,29,30,.55); }
+    .entry form { display:grid; gap:12px; margin:0; padding:16px; }
+    .entry-top { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
+    .entry h2 { font-size:20px; line-height:1.25; overflow-wrap:anywhere; }
+    .entry button { min-height:48px; border-radius:10px; font:700 15px/1.2 Arial,sans-serif; letter-spacing:0; text-transform:none; }
+    .entry .entry-close { flex:none; min-height:44px; padding:0 14px; color:var(--ink); background:#e8eeeb; }
+    .entry-now { margin:4px 0 0; color:var(--muted); font:14px/1.4 Arial,sans-serif; }
+    .entry-now strong { color:var(--ink); }
+    .entry label { display:grid; gap:5px; color:#435153; font:700 13px Arial,sans-serif; }
+    .entry input, .entry select { height:48px; border-radius:10px; font-size:16px; }
+    .entry #entry-quantity { height:60px; font:700 28px Arial,sans-serif !important; text-align:center; }
+    .entry-modes { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+    .entry-modes button { padding:8px; color:var(--teal-dark); background:#fff; border:2px solid #cbd7d2; }
+    .entry-modes button small { display:block; margin-top:3px; font-weight:400; font-size:12px; }
+    .entry-modes button[aria-pressed=true] { color:#fff; background:var(--teal-dark); border-color:var(--teal-dark); }
+    .entry-reasons { display:flex; flex-wrap:wrap; gap:6px; }
+    .entry-reasons button { min-height:40px; padding:0 12px; color:var(--teal-dark); background:#e6f2ee; font-size:13px; }
+    .entry-error { margin:0; padding:10px 12px; color:#7c2a1c; background:#fbe9e6; border-radius:8px; font:14px/1.4 Arial,sans-serif; }
+    .entry [hidden] { display:none; }
+    .entry #entry-save { min-height:54px; font-size:17px; }
+    .saved-note { position:fixed; right:12px; bottom:calc(76px + env(safe-area-inset-bottom)); left:12px; z-index:36; margin:0; padding:14px 16px; color:#fff; background:var(--teal-dark); border-radius:12px; box-shadow:0 8px 28px rgba(13,29,30,.3); font:600 15px/1.4 Arial,sans-serif; }
     @media (max-width:760px) {
+      .phone-only { display:block; }
+      .wide-only, .update-controls, #refresh, .phone-only[hidden] { display:none !important; }
+      #matrix td.quantity[data-product-id] { color:var(--teal-dark); font-weight:700; }
+      #matrix tbody tr:active th, #matrix tbody tr:active td { background:#d9efeb; }
       header { display:grid; gap:16px; margin-top:22px; padding:21px 14px 15px; }
       h1 { font-size:32px; white-space:normal; }
       .nav { justify-content:flex-start; gap:3px; }
@@ -105,7 +132,8 @@
     </nav>
   </header>
   <main>
-    <p class="intro">Current product quantities for branches that are online. Select an update type before editing: stocktakes replace the count, while additions show current stock plus the amount entered.</p>
+    <p class="intro phone-only">Tap a product to do a stock take or add stock.</p>
+    <p class="intro wide-only">Current product quantities for branches that are online. Select an update type before editing: stocktakes replace the count, while additions show current stock plus the amount entered.</p>
     <section class="panel">
       <div class="browser-heading">
         <h2>Branch quantities</h2>
@@ -142,6 +170,27 @@
       </div>
     </section>
   </main>
+  <p class="saved-note phone-only" id="saved-note" role="status" hidden></p>
+  <dialog class="entry" id="entry" aria-labelledby="entry-product">
+    <form id="entry-form" novalidate>
+      <div class="entry-top">
+        <div><h2 id="entry-product"></h2><p class="entry-now">Stock now: <strong id="entry-current"></strong><span id="entry-branch-name"></span></p></div>
+        <button class="entry-close" id="entry-close" type="button">Close</button>
+      </div>
+      <label id="entry-branch-label">Branch<select id="entry-branch"></select></label>
+      <div class="entry-modes" role="group" aria-label="What do you want to do?">
+        <button type="button" data-mode="stocktake">Stock take<small>I counted the stock</small></button>
+        <button type="button" data-mode="add">Add stock<small>New stock came in</small></button>
+      </div>
+      <label><span id="entry-quantity-label"></span><input id="entry-quantity" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="18" autocomplete="off" placeholder="0"></label>
+      <div id="entry-reason">
+        <label>Reason for the stock take<input id="entry-reference" type="text" maxlength="255" autocomplete="off" placeholder="Tap one below or type"></label>
+        <div class="entry-reasons" style="margin-top:8px"><button type="button">Stock count</button><button type="button">Damaged</button><button type="button">Correction</button></div>
+      </div>
+      <p class="entry-error" id="entry-error" role="alert" hidden></p>
+      <button id="entry-save" type="submit"></button>
+    </form>
+  </dialog>
 </div>
 <script>
   const statusElement = document.getElementById('status');
@@ -163,6 +212,8 @@
   // product for every branch froze phones on opening, on each letter searched and on each tap.
   const MATRIX_ROWS = 60;
   const moreRows = document.getElementById('more-rows');
+  // Sent from this phone and not yet applied by the branch.
+  const sentUpdates = new Map();
   let visibleProducts = [];
   let shownRows = 0;
   let shownQuery = '';
@@ -317,6 +368,13 @@
     const update = stagedUpdates.get(key);
     if (editingKey === key) renderCellEditor(cell, currentQuantity, branchKey, productId, update);
     else showCellValue(cell, currentQuantity, update);
+    const sent = sentUpdates.get(key);
+    if (!sent) return;
+    if (sent.from !== currentQuantity) { sentUpdates.delete(key); return; }  // the branch has applied it
+    const note = document.createElement('span');
+    note.className = 'cell-preview';
+    note.textContent = sent.text;
+    cell.append(note);
   }
 
   // Redraw single quantities instead of the whole table.
@@ -377,7 +435,121 @@
     }
   }
 
+  // On a phone a tap anywhere on a product opens one form: what to do, how many, save.
+  const phone = window.matchMedia('(max-width:760px)');
+  const entry = document.getElementById('entry');
+  const entryBranch = document.getElementById('entry-branch');
+  const entryQuantity = document.getElementById('entry-quantity');
+  const entryReference = document.getElementById('entry-reference');
+  const entryError = document.getElementById('entry-error');
+  const entrySave = document.getElementById('entry-save');
+  const savedNote = document.getElementById('saved-note');
+  let entryProductId = '';
+  let entryMode = 'stocktake';
+  let entrySending = false;
+  let savedNoteTimer;
+
+  function entryProduct() {
+    return products.find(item => String(item.product_id) === entryProductId);
+  }
+
+  function showEntryError(message) {
+    entryError.textContent = message;
+    entryError.hidden = !message;
+  }
+
+  function updateEntry() {
+    const current = entryProduct()?.quantities[entryBranch.value];
+    const entered = /^\d+$/.test(entryQuantity.value) ? BigInt(entryQuantity.value) : null;
+    const branch = branches.find(item => item.key === entryBranch.value);
+    const stocktake = entryMode === 'stocktake';
+    document.getElementById('entry-current').textContent = current ?? '—';
+    document.getElementById('entry-branch-name').textContent = branch ? ` at ${branch.name}` : '';
+    entry.querySelectorAll('[data-mode]').forEach(button => button.setAttribute('aria-pressed', button.dataset.mode === entryMode));
+    document.getElementById('entry-quantity-label').textContent = stocktake ? 'How many did you count?' : 'How many are you adding?';
+    document.getElementById('entry-reason').hidden = !stocktake;
+    entrySave.disabled = entrySending;
+    entrySave.textContent = entrySending ? 'Saving...'
+      : entered === null || current === undefined ? 'Save'
+      : stocktake ? `Set stock to ${entered}` : `Add ${entered} (new stock ${BigInt(current) + entered})`;
+  }
+
+  function openEntry(productId, branchKey) {
+    entryProductId = String(productId);
+    const product = entryProduct();
+    const choices = branches.filter(branch => product?.quantities[branch.key] !== undefined);
+    if (!choices.length) return;
+    document.getElementById('entry-product').textContent = product.product_name || 'Unnamed product';
+    entryBranch.replaceChildren(...choices.map(branch => new Option(branch.name, branch.key)));
+    entryBranch.value = choices.some(branch => branch.key === branchKey) ? branchKey : choices[0].key;
+    document.getElementById('entry-branch-label').hidden = choices.length < 2;
+    entryQuantity.value = '';
+    savedNote.hidden = true;
+    showEntryError('');
+    updateEntry();
+    entry.showModal();
+    entryQuantity.focus();
+  }
+
   body.addEventListener('click', event => {
+    if (!phone.matches || event.target.closest('.cell-editor')) return;
+    const row = event.target.closest('tr');
+    const first = row?.querySelector('td.quantity[data-product-id]');
+    if (first) openEntry(first.dataset.productId, event.target.closest('td.quantity')?.dataset.branchKey);
+  });
+  entry.addEventListener('click', event => {
+    if (event.target === entry || event.target.closest('#entry-close')) { entry.close(); return; }
+    const mode = event.target.closest('[data-mode]');
+    if (mode) { entryMode = mode.dataset.mode; showEntryError(''); updateEntry(); entryQuantity.focus(); }
+    const reason = event.target.closest('.entry-reasons button');
+    if (reason) { entryReference.value = reason.textContent; showEntryError(''); }
+  });
+  entryBranch.addEventListener('change', updateEntry);
+  entryQuantity.addEventListener('input', () => { entryQuantity.value = entryQuantity.value.replace(/\D/g, ''); showEntryError(''); updateEntry(); });
+
+  document.getElementById('entry-form').addEventListener('submit', async event => {
+    event.preventDefault();
+    if (entrySending) return;
+    const product = entryProduct();
+    const branch = branches.find(item => item.key === entryBranch.value);
+    const quantity = entryQuantity.value;
+    const reference = entryReference.value.trim();
+    if (!product || !branch) { showEntryError('This product is no longer at that branch. Close and choose it again.'); return; }
+    if (!/^\d+$/.test(quantity)) { showEntryError('Enter the quantity.'); entryQuantity.focus(); return; }
+    if (entryMode === 'add' && BigInt(quantity) === 0n) { showEntryError('Enter more than 0 to add stock.'); entryQuantity.focus(); return; }
+    if (entryMode === 'stocktake' && !reference) { showEntryError('Tap a reason for the stock take.'); return; }
+    const key = draftKey(branch.key, product.product_id);
+    const from = String(product.quantities[branch.key]);
+    const mode = entryMode;
+    entrySending = true;
+    showEntryError('');
+    updateEntry();
+    try {
+      const response = await fetch('/api/stock/branch/updates/', {
+        method: 'POST',
+        headers: {'Accept': 'application/json', 'Content-Type': 'application/json'},
+        credentials: 'same-origin',
+        body: JSON.stringify({reference: mode === 'stocktake' ? reference : '', updates: [{branch: branch.name, product_id: Number(product.product_id), product_name: product.product_name || `Unnamed product (${product.product_id})`, mode, quantity}]}),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.message || 'Could not save. Try again.');
+      sentUpdates.set(key, {from, text: mode === 'stocktake' ? `Waiting: ${BigInt(quantity)}` : `Waiting: +${BigInt(quantity)}`});
+      refreshCells([key]);
+      entry.close();
+      savedNote.textContent = `Saved. ${product.product_name}: ${mode === 'stocktake' ? `stock take of ${BigInt(quantity)}` : `${BigInt(quantity)} added`} sent to ${branch.name}.`;
+      savedNote.hidden = false;
+      clearTimeout(savedNoteTimer);
+      savedNoteTimer = setTimeout(() => { savedNote.hidden = true; }, 6000);
+    } catch (error) {
+      showEntryError(error instanceof TypeError ? 'No connection. Check your internet, then look at the stock transfers before trying again.' : error.message);
+    } finally {
+      entrySending = false;
+      updateEntry();
+    }
+  });
+
+  body.addEventListener('click', event => {
+    if (phone.matches) return;
     const cell = event.target.closest('td.quantity[data-product-id]');
     if (!cell || event.target instanceof HTMLInputElement || submittingUpdates) return;
     if (!updateMode.value) {
@@ -392,6 +564,7 @@
     const cell = event.target.closest('td.quantity[data-product-id]');
     if (cell && event.target === cell && (event.key === 'Enter' || event.key === ' ')) {
       event.preventDefault();
+      if (phone.matches) { openEntry(cell.dataset.productId, cell.dataset.branchKey); return; }
       if (!updateMode.value) {
         updateMessage.textContent = 'Select an update type before editing stock.';
         updateMessage.classList.remove('error');
