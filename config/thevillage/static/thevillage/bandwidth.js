@@ -93,10 +93,16 @@
     }
   };
 
+  // The browser hands over earlier requests again after a page change; each counts once.
+  const counted = window.TheVillageCounted ||= new Set();
   const observer = new PerformanceObserver(entries => {
     render();
     for (const entry of entries.getEntries()) {
       if (!entry.name.startsWith(`${location.origin}/api/`)) continue;
+      const key = `${entry.startTime}|${entry.name}`;
+      if (counted.has(key)) continue;
+      counted.add(key);
+      if (counted.size > 2000) counted.delete(counted.values().next().value);
       usage.bytes += entry.transferSize || 0;
       usage.responses += 1;
     }

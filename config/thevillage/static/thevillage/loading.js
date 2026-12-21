@@ -5,6 +5,8 @@
   const DATA_DELAY = 300;
   const GIVE_UP = 30000;      // never leave it turning for ever
   const TAP_WINDOW = 1000;    // requests this soon after a tap (or the page opening) belong to it
+  // Its own timers: pages.js stops those of a page that is left.
+  const {setTimeout, clearTimeout} = window;
   let circle = null;
   let leaving = false;
   let waiting = 0;
@@ -55,6 +57,9 @@
     leaving = true;
     begin(PAGE_DELAY);
   }
+
+  // pages.js: the next page is here, and its first requests belong to the tap that opened it.
+  window.TheVillageLoading = {arrived: () => { leaving = false; hide(); lastTap = performance.now(); }};
 
   // Noted on the way down, before the page's own handlers send their requests.
   ['click', 'change', 'submit'].forEach(type => addEventListener(type, event => { if (event.isTrusted) lastTap = performance.now(); }, true));

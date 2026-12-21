@@ -4555,12 +4555,18 @@ class DailySalesTests(TestCase):
 		self.assertContains(self.client.get('/sales/'), 'href="/sales/products/"')
 		self.assertContains(self.client.get('/sales/products/'), 'href="/sales/"')
 
-	def test_sales_pages_can_be_swapped_without_reloading(self):
-		for path in ('/sales/', '/sales/products/'):
-			page = self.client.get(path).content.decode().replace('\r\n', '\n')
-			self.assertIn('thevillage/sales_pages.', page)
-			self.assertIn('</div>\n<script>\n(() => {', page)
-			self.assertIn('window.TheVillagePage', page)
+	def test_every_page_opens_without_reloading(self):
+		self.client.force_login(get_user_model().objects.create_superuser(username='sales-admin', password='SalesView4182!'))
+		for path in (
+			'/sales/', '/sales/products/', '/sale-control/', '/history/', '/stock/', '/stock/product-matrix/', '/stock/settings/',
+			'/stock/transfers/history/', '/stock/movements/history/', '/stock/movement-adjustments/', '/stock/restore/',
+			'/products/deleted/', '/products/renamed/', '/bandwidth/', '/users/',
+		):
+			page = self.client.get(path).content.decode()
+			head = page[:page.index('<body')]
+			# pages.js has to be running before anything the page itself starts.
+			self.assertLess(head.index('thevillage/loading.'), head.index('thevillage/pages.'), path)
+			self.assertEqual(head.count('<script'), 2, path)
 
 	def test_pages_have_the_loading_circle(self):
 		for path in ('/login/', '/sale-control/', '/sales/', '/sales/products/', '/stock/', '/stock/product-matrix/', '/history/'):

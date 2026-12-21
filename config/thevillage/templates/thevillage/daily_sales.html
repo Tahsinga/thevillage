@@ -104,7 +104,6 @@
     }
   </style>
   {% include 'thevillage/_mobile_head.html' %}
-  {% load static %}<script src="{% static 'thevillage/sales_pages.js' %}" defer></script>
 </head>
 <body>
 <div class="shell">
@@ -167,9 +166,6 @@
   let branch = params.get('branch') || '';
   let data = null;
   let requestId = 0;
-  // Called before the other sales page takes this one's place, so nothing keeps running behind it.
-  let left = false;
-  window.TheVillagePage = {leave: () => { left = true; requestId += 1; clearInterval(timer); document.removeEventListener('visibilitychange', refresh); }};
 
   const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[char]));
   const moneyFormat = new Intl.NumberFormat('en-US', {style:'currency', currency:'USD'});
@@ -308,7 +304,6 @@
   }
 
   async function load({quiet = false} = {}) {
-    if (left) return;
     const id = ++requestId;
     syncControls();
     if (!quiet) $('sales').classList.add('loading');
@@ -359,7 +354,7 @@
   });
   // Today keeps changing while the page is open.
   const refresh = () => { if (!document.hidden && day === today) load({quiet:true}); };
-  const timer = setInterval(refresh, 60000);
+  setInterval(refresh, 60000);
   document.addEventListener('visibilitychange', refresh);
   load();
 })();
