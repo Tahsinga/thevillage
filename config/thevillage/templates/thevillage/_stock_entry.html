@@ -1,6 +1,6 @@
 {# The stock popup used by Main stock and the branch stock matrix. #}
 <style>
-  .entry { width:min(440px, calc(100vw - 16px)); max-width:none; max-height:calc(100dvh - 16px); margin:8px auto auto; padding:0; overflow:auto; color:var(--ink); background:#fff; border:0; border-radius:16px; box-shadow:0 20px 60px rgba(13,29,30,.35); }
+  .entry { width:min(440px, calc(100vw - 16px)); max-width:none; max-height:calc(var(--entry-room, 100dvh) - 16px); margin:calc(var(--entry-top, 0px) + 8px) auto auto; padding:0; overflow:hidden auto; overscroll-behavior:contain; scroll-padding:16px 0 84px; -webkit-overflow-scrolling:touch; color:var(--ink); background:#fff; border:0; border-radius:16px; box-shadow:0 20px 60px rgba(13,29,30,.35); }
   .entry::backdrop { background:rgba(13,29,30,.55); }
   .entry form { display:grid; gap:12px; margin:0; padding:16px; }
   .entry-top { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
@@ -20,7 +20,9 @@
   .entry-reasons button { min-height:40px; padding:0 12px; color:var(--teal-dark); background:#e6f2ee; font-size:13px; }
   .entry-error { margin:0; padding:10px 12px; color:#7c2a1c; background:#fbe9e6; border-radius:8px; font:14px/1.4 Arial,sans-serif; }
   .entry [hidden] { display:none; }
-  .entry #entry-save { min-height:54px; font-size:17px; }
+  /* Stays in reach at the bottom while the rest of the popup scrolls. */
+  .entry #entry-save { position:sticky; bottom:12px; z-index:1; min-height:54px; font-size:17px; box-shadow:0 0 0 12px #fff; }
+  @media (max-width:760px) { html:has(.entry[open]) { overflow:hidden; } }
   .saved-note { position:fixed; right:12px; bottom:calc(76px + env(safe-area-inset-bottom)); left:12px; z-index:36; margin:0; padding:14px 16px; color:#fff; background:var(--teal-dark); border-radius:12px; box-shadow:0 8px 28px rgba(13,29,30,.3); font:600 15px/1.4 Arial,sans-serif; }
 </style>
 <p class="saved-note" id="saved-note" role="status" hidden></p>
@@ -32,8 +34,8 @@
     </div>
     <label id="entry-branch-label">Branch<select id="entry-branch"></select></label>
     <div class="entry-modes" role="group" aria-label="What do you want to do?">
-      <button type="button" data-mode="stocktake">Stock take<small>I counted the stock</small></button>
       <button type="button" data-mode="add">Add stock<small>New stock came in</small></button>
+      <button type="button" data-mode="stocktake">Stock take<small>I counted the stock</small></button>
     </div>
     <label><span id="entry-quantity-label"></span><input id="entry-quantity" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="18" autocomplete="off" placeholder="0"></label>
     <div id="entry-reason">
@@ -45,7 +47,7 @@
   </form>
 </dialog>
 <script>
-  // The stock popup: choose stock take or add stock, type the number, save. Everything happens in it.
+  // The stock popup: choose add stock or stock take, type the number, save. Everything happens in it.
   window.TheVillageStockEntry = (() => {
     const $ = id => document.getElementById(id);
     const entry = $('entry');
@@ -58,7 +60,7 @@
     // Sent from this page and not yet applied by the branch.
     const sent = new Map();
     let item = null;
-    let mode = 'stocktake';
+    let mode = 'add';
     let sending = false;
     let noteTimer;
 
@@ -87,6 +89,7 @@
     function open(options) {
       if (!options.branches.length || sending) return;
       item = options;
+      mode = 'add';
       $('entry-product').textContent = item.name || 'Unnamed product';
       branchSelect.replaceChildren(...item.branches.map(branch => new Option(branch.name, branch.key)));
       branchSelect.value = item.branches.some(branch => branch.key === item.branchKey) ? item.branchKey : item.branches[0].key;
@@ -95,9 +98,26 @@
       savedNote.hidden = true;
       showError('');
       update();
+      fitScreen();
       entry.showModal();
+      entry.scrollTop = 0;
       quantityInput.focus();
     }
+
+    // The phone keyboard covers the page without making it smaller. The popup only uses what is
+    // left above the keyboard, so everything in it can still be scrolled to.
+    function fitScreen() {
+      const view = window.visualViewport;
+      if (!view || view.scale > 1.01) return;
+      entry.style.setProperty('--entry-room', `${view.height}px`);
+      entry.style.setProperty('--entry-top', `${view.offsetTop}px`);
+    }
+    ['resize', 'scroll'].forEach(type => window.visualViewport?.addEventListener(type, () => {
+      if (!entry.open) return;
+      fitScreen();
+      // Keep the box being typed in above the Save button.
+      if (type === 'resize' && entry.contains(document.activeElement)) document.activeElement.scrollIntoView({block:'nearest'});
+    }));
 
     async function post(url, body) {
       let response;
